@@ -20,17 +20,8 @@
   --display: "Figtree", "Segoe UI", system-ui, sans-serif;
   --body: "Figtree", "Segoe UI", system-ui, sans-serif;
   --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  color-scheme: light; /* one light look, matching the Figma "Eye Twin tokens" Light mode */
 }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: #0B1219; --surface: #111B25; --sunken: #0E1720; --ink: #E4EBF1; --muted: #94A3B3; --line: #223243;
-  --accent: #42B9C9; --accent-ink: #062027; --accent-soft: #123139;
-  --ok: #43C98A; --ok-soft: #12301F; --warn: #E2A944; --warn-soft: #33270F; --danger: #F2716A; --danger-soft: #3A1715;
-  --stage: #060C13; --stage-ink: #C9D5E1; color-scheme: dark } }
-:root[data-theme="dark"] {
-  --bg: #0B1219; --surface: #111B25; --sunken: #0E1720; --ink: #E4EBF1; --muted: #94A3B3; --line: #223243;
-  --accent: #42B9C9; --accent-ink: #062027; --accent-soft: #123139;
-  --ok: #43C98A; --ok-soft: #12301F; --warn: #E2A944; --warn-soft: #33270F; --danger: #F2716A; --danger-soft: #3A1715;
-  --stage: #060C13; --stage-ink: #C9D5E1; color-scheme: dark }
 
 * { box-sizing: border-box }
 [hidden] { display: none !important }

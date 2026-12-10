@@ -320,7 +320,7 @@ button.sync:hover { background: var(--surface) }
         <p class="hint">Each check has an explicit threshold. One failure makes the photo ungradable, and sending is blocked until a retake passes.</p>
         <div class="qchecks" id="iqa"></div>
         <div id="iqa-state"></div>
-        <div class="row"><button class="btn primary" type="button" id="iqa-retake" hidden>Retake photo</button><button class="btn" type="button" id="ai-check" hidden>Ask Claude to check the photo</button><span class="hint" id="ai-state"></span></div>
+        <div class="row"><button class="btn primary" type="button" id="iqa-retake" hidden>Retake photo</button><button class="btn" type="button" id="ai-check">Ask AI to check the photo</button><span class="hint" id="ai-state"></span></div>
         <div class="ai-box" id="ai-out" hidden></div>
         <div class="banner block" id="iqa-rule"><b>If retake 3 also fails, no plan is proposed</b>The visit is sent as “Ungradable · cannot propose, refer for human review”. ICO 2017 treats an ungradable image as a referral, so the system declines to advise rather than advise on a bad photo. Every retake and abstention is logged.</div>
         <p class="hint">Thresholds are prototype values. Retakes are logged per visit; agreement with specialist gradability is to be checked on labelled fundus images (EyeQ) before use.</p>
@@ -1204,7 +1204,13 @@ $("op-next").onclick = () => {
 /* AI quality check via Claude (optional, only in the Claude artifact runtime) */
 let sample = null;
 $("ai-check").onclick = async () => {
-  if (!sample) return; const btn = $("ai-check"); btn.disabled = true; $("ai-state").textContent = "Thinking…"; $("ai-out").hidden = true;
+  if (!sample || S.aiLocal) { // outside the Claude runtime: a simulated, advisory check built from the local measurements
+    const q = S.q || quality(S.photo, S.iris), bad = q.checks.filter(c => !c.pass);
+    S.ai = { eyeVisible: true, usable: q.gradable, focus: q.checks[0].pass ? "good" : "poor", lighting: q.checks[1].pass && q.checks[2].pass ? "good" : "fair", advice: bad.length ? bad[0].fix : "The photo looks usable. Save the visit.", simulated: true };
+    $("ai-out").innerHTML = `<b>${S.ai.usable ? "Usable photo" : "Retake recommended"}</b> · focus ${S.ai.focus}, lighting ${S.ai.lighting}${q.checks[2].pass ? "" : ", glare"}<br>${esc(S.ai.advice)}<br><small class="hint">Simulated AI check (advisory). The four checks above decide whether the photo can be sent.</small>`;
+    $("ai-out").hidden = false; return;
+  }
+  const btn = $("ai-check"); btn.disabled = true; $("ai-state").textContent = "Thinking…"; $("ai-out").hidden = true;
   try {
     const blob = await toBlob(fit(S.photo, 1200), "image/jpeg", .9);
     const r = await sample.json('This is an external photo of one human eye, taken by a non-specialist operator for an eye-screening PROTOTYPE. Do not diagnose or name any disease. Judge only whether the photo is usable. Reply with only JSON: {"eyeVisible": boolean, "usable": boolean, "focus": "good"|"fair"|"poor", "lighting": "good"|"fair"|"poor", "glare": boolean, "advice": "one short sentence telling the operator what to do next"}', { images: blob, modelTier: "quick" });
@@ -1213,7 +1219,7 @@ $("ai-check").onclick = async () => {
     $("ai-out").hidden = false; $("ai-state").textContent = "";
   } catch (e) {
     $("ai-state").textContent = e.code === "not_granted" || e.code === "sampling_disabled" ? "Claude checks are off for this view." : e.code === "rate_limited" ? "Too many checks — try again in a minute." : "The check didn't finish. Try again.";
-    if (e.code === "not_granted" || e.code === "sampling_disabled" || e.code === "images_unavailable") btn.hidden = true;
+    if (e.code === "not_granted" || e.code === "sampling_disabled" || e.code === "images_unavailable") S.aiLocal = true;
   } finally { btn.disabled = false; }
 };
 
@@ -1428,7 +1434,7 @@ function selectVisit(code, viewingOld) {
     $("dr-ncidme").checked = !!(cur.grade?.ncidme ?? (S.mode === "study" ? cur.studyGrade?.ncidme : false));
     $("dr-grade-hint").hidden = !lg; $("dr-grade-hint").textContent = lg ? `Pre-filled from the last visit's grade (${fmtDate(lg.at)}). Check it against this photo.` : "";
     $("dr-setting").value = cur.plan?.setting || store.get("eyetwin.setting") || "low";
-    $("ov-note").value = ""; $("dr-override").open = false; S.ovTouched = false; S.ov = { codes: [], understood: null, confidence: null };
+    $("ov-note").value = ""; $("dr-override").open = true; S.ovTouched = false; S.ov = { codes: [], understood: null, confidence: null };
     $("st-grade").value = ""; $("st-ncidme").checked = false; $("st-commit").disabled = true; S.stConf = "fairly";
     $("st-conf").querySelectorAll(".chip").forEach(x => x.setAttribute("aria-pressed", x.dataset.v === "fairly"));
     $("inc-form").hidden = true;
@@ -1548,8 +1554,8 @@ $("ex-pdf").onclick = () => {
 
 /* sample patients */
 const sampleIqa = (canvas, iris) => { const q = quality(canvas, iris); return { gradable: q.gradable, retakes: 0, checks: q.checks.map(c => ({ k: c.k, pass: c.pass, detail: c.detail })), failed: q.checks.filter(c => !c.pass).map(c => c.name), ai: null }; };
-$("seed-sample").onclick = async () => {
-  const seed = 1 + Math.floor(Math.random() * 4), L = "ABCD"[seed - 1], name = "Sample patient " + L, key = keyOf(name), eye = "OD", sex = "F", device = "cirrus", tid = twinId(key, eye), dob = "1968-03-14";
+async function seedSample(seed = 1 + Math.floor(Math.random() * 4), quiet = false) {
+  const L = "ABCD"[seed - 1], name = "Sample patient " + L, key = keyOf(name), eye = "OD", sex = "F", device = "cirrus", tid = twinId(key, eye), dob = "1968-03-14";
   const s = sampleEyePhoto(seed), iqa = { ...sampleIqa(s.canvas, s.iris), gradable: true };
   const irisData = irisCrop(s.canvas, s.iris, 384).toDataURL("image/jpeg", .85), thumbData = fit(s.canvas, 480).toDataURL("image/jpeg", .72);
   const N = NORMAL.cirrus, shape = { inner: { S: 4, N: 6, I: 2, T: -8 }, outer: { S: 2, N: 16, I: -4, T: -14 } };
@@ -1580,17 +1586,45 @@ $("seed-sample").onclick = async () => {
     for (const v of visits) await Data.set("visits", v.code, v);
     await Data.set("twins", tid, twin);
     S.selected = null; setTimeout(() => selectVisit(visits[2].code), 150);
-    toast(name + " added: 3 scans over " + fmtDays((Date.now() - visits[0].createdAt) / DAY) + ", the newest waiting for review. Date of birth 14 Mar 1968.");
+    if (!quiet) toast(name + " added: 3 scans over " + fmtDays((Date.now() - visits[0].createdAt) / DAY) + ", the newest waiting for review. Date of birth 14 Mar 1968.");
   } catch (e) { toast("Couldn't add the sample (" + (e?.code || "error") + ")."); }
-};
-$("seed-ungradable").onclick = async () => {
+  return visits[2].code;
+}
+$("seed-sample").onclick = () => seedSample();
+async function seedUngradable(quiet = false) {
   const s = sampleEyePhoto(3, true), base = sampleIqa(s.canvas, s.iris), name = "Sample patient E", key = keyOf(name), dob = "1975-09-02";
   const doc = { code: makeCode(), createdAt: Date.now(), patientName: name, patientKey: key, twinId: twinId(key, "OS"), dob, age: ageFrom(dob), sex: "M", diabetes: true, visionLoss: false, eye: "OS", sample: true, status: "waiting",
     iqa: { ...base, gradable: false, retakes: MAX_RETAKES, failed: base.failed.length ? base.failed : ["Glare"] }, iris: s.iris, irisData: irisCrop(s.canvas, s.iris, 384).toDataURL("image/jpeg", .85), thumbData: fit(s.canvas, 480).toDataURL("image/jpeg", .72),
     oct: simOct("normal", "cirrus"), aiSim: null };
-  try { await storeVisit(doc, {}); S.selected = null; setTimeout(() => selectVisit(doc.code), 150); toast(name + " added: ungradable after 3 photos, so no plan is proposed. Date of birth 2 Sep 1975."); }
+  try { await storeVisit(doc, {}); if (quiet) return doc.code; S.selected = null; setTimeout(() => selectVisit(doc.code), 150); toast(name + " added: ungradable after 3 photos, so no plan is proposed. Date of birth 2 Sep 1975."); }
   catch (e) { toast("Couldn't add the sample (" + (e?.code || "error") + ")."); }
-};
+}
+$("seed-ungradable").onclick = () => seedUngradable();
+
+/* demo data on first load (single-device mode only), so every screen has something to show */
+async function seedDemo() {
+  if (Data.live || S.visits.length) return;
+  const mk = (name, dob, sex, eye, minsAgo, extra) => { const s = sampleEyePhoto(name.length % 4 + 1), key = keyOf(name);
+    return { code: makeCode(), createdAt: Date.now() - minsAgo * 60e3, patientName: name, patientKey: key, twinId: twinId(key, eye), dob, age: ageFrom(dob), sex, diabetes: true, visionLoss: false, eye, sample: true, status: "waiting",
+      iqa: { ...sampleIqa(s.canvas, s.iris), gradable: true }, iris: s.iris, irisData: irisCrop(s.canvas, s.iris, 384).toDataURL("image/jpeg", .85), thumbData: fit(s.canvas, 480).toDataURL("image/jpeg", .72), ...extra }; };
+  // a reviewed visit whose proposal the specialist changed (logged as an override)
+  const d = mk("Sample patient D", "1962-11-30", "M", "OD", 95, { oct: simOct("dme", "cirrus"), aiSim: { referable: true, conf: 0.9, abstain: false, error: false, model: "simulated-v1" } });
+  const pd = propose(d, [], "mild", false, "low"), ch = { dueDays: 60, refer: true, referDays: 60 };
+  const ovr = { codes: ["OV6"], primary: "OV6", direction: direction(pd, ch), from: descPlan(pd), to: descPlan(ch), note: "Next clinic slot in 8 weeks; van re-check in between.", understood: "yes", confidence: "medium" };
+  d.plan = { ...planOf(pd, {}), ...ch, dueAt: Date.now() + 60 * DAY, overridden: true, override: ovr, reason: "OV6", setting: "low", grade: "mild", ncidme: false, mode: "study", timeOnCaseSec: 74, approvedAt: Date.now() - 80 * 60e3 };
+  d.grade = { dr: "mild", ncidme: false }; d.status = "reviewed"; d.triage = { level: levelOf(d.plan, d), note: "The centre of your retina is swollen. Please see the eye clinic; your appointment is in 8 weeks.", at: d.plan.approvedAt };
+  // a waiting visit that needed one retake
+  const r = mk("Rahima Begum", "1971-06-20", "F", "OS", 4, { oct: simOct("early", "cirrus"), aiSim: { referable: false, conf: 0.48, abstain: true, error: false, model: "simulated-v1" } });
+  r.iqa = { ...r.iqa, retakes: 1, failed: [] };
+  try {
+    await storeVisit(d, {}); await Data.patch("twins", d.twinId, { state: "scheduled", plan: d.plan, dueAt: d.plan.dueAt });
+    await logEvent("override", d.code, `OV6 Capacity or access, ${ovr.direction} intensive (${ovr.from} → ${ovr.to})`);
+    await seedUngradable(true);
+    await storeVisit(r, {});
+    await logEvent("incident", r.code, "Wrong eye: left eye was entered as right at intake, corrected by the operator");
+    await seedSample(3, true);
+  } catch {}
+}
 
 /* ---------------- patient ---------------- */
 function patientResult(v) {
@@ -1667,7 +1701,7 @@ async function boot() {
   if (c?.use) { [db, assets, sample] = await Promise.all([c.use("db"), c.use("assets"), c.use("sample")]); }
   Data.db = db; Data.assets = assets; Data.live = !!db;
   renderSync();
-  if (sample) { const lim = await sample.limits().catch(() => null); $("ai-check").hidden = !lim?.images; }
+  if (sample) { const lim = await sample.limits().catch(() => null); S.aiLocal = !lim?.images; }
   Data.watchCol("twins", "updatedAt", list => {
     S.twins = list; renderRecall();
     if (S.selected && S.role === "doctor") { const v = S.visits.find(x => x.code === S.viewing); if (v && !gated(S.visits.find(x => x.code === S.selected))) renderTwin(v); }
@@ -1677,6 +1711,7 @@ async function boot() {
     if (S.selected && S.role === "doctor") { const still = list.find(v => v.code === S.selected); if (still) { const cur = S.viewing; selectVisit(S.selected); if (cur !== S.selected && list.some(v => v.code === cur)) selectVisit(cur, true); } }
   });
   Data.watchCol("events", "at", list => { S.events = list; renderLog(); });
+  await seedDemo();
   const saved = store.get("eyetwin.code"); if (saved) $("pt-code").value = saved;
 }
 boot();

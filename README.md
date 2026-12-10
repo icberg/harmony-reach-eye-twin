@@ -14,6 +14,8 @@ Jump straight to a role: [Operator](https://icberg.github.io/harmony-reach-eye-t
 
 ### Try it in two minutes
 
+On GitHub Pages the page opens with demo data: a review queue (Sample patient C with 3 scans, Rahima Begum, an ungradable visit and a reviewed visit with an override) and a filled safety log.
+
 1. **Doctor (study mode):** press **Add a sample patient (3 scans)**. The newest visit opens with only the retina photo: the twin, OCT values and AI are hidden. Grade it (e.g. *Mild NPDR*), say how sure you are, and press **Commit grade and reveal twin**. The simulated AI disagrees, and the OCT rule sets the decision: *Refer to ophthalmology within 4 weeks*. Approve it, or change it with an OV reason code.
 2. **Doctor:** press **Add an ungradable visit** to see the fail-safe: no plan is proposed, and the case is logged to the safety log. Switch **Mode** to **Clinical** to see the one-screen version.
 3. **Operator:** try **Sample with glare** three times to see the quality gate and the abstention state. Then fill in a name and date of birth, use a normal sample eye, and **Save visit**. Tap the sync status in the header to simulate losing signal: visits queue and send when it comes back.
@@ -150,6 +152,7 @@ events/<id>
 
 ## Changelog
 
+- **2026-12-10:** v3 follow-up: demo data on first load (queue and safety log), the "Ask AI to check the photo" button now works outside Claude with a simulated advisory check, and the override panel opens by default.
 - **2026-12-10:** v3, study-ready CDSS, matching the Figma v3 design. Triage decision as the headline with a "Why this decision" table and rule-set version; fail-safe abstention states; pass/fail quality checks with retakes; OCT shown as an import; clinical and study (grade-first) modes with time on case; simulated AI assessment; override codes OV1–OV9 with computed direction; incident reports and a safety log; date-of-birth check, expiry and data notice for patients; offline queue; FHIR and PDF export; 3D views cut to Eye and Macula.
 - **2026-10-08:** v2, from digital shadow to digital twin. Added the OCT macula step and 3D macula view, one evolving twin record per eye, the ETDRS grid and thickness trend, the guideline-based care-plan engine with doctor approval and overrides, and the operator's recall list. New screenshot of the doctor view.
 - **2026-10-04:** Fixed the role tabs. All three views were showing stacked on one page because a layout style overrode the `hidden` attribute. Switching tabs now shows one role at a time, scrolls to the top, and follows `#role` links. Added a screenshot and a quick-start walkthrough.

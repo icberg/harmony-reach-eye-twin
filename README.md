@@ -75,7 +75,7 @@ Regulatory framing: this is a concept prototype, not a medical device. Software 
 - **Pupil finding:** tap or drag to place the iris ring, a slider for its size, or auto-centre on the darkest region.
 - **Sample data:** sample eyes (with or without glare), a simulated OCT import, "Add a sample patient (3 scans)" and "Add an ungradable visit", so you can demo without real photos or devices.
 - **Role tabs:** Operator, Doctor and Patient switch instantly within one page, and the URL follows along (`#operator`, `#doctor`, `#patient`), so you can share a link straight to one role.
-- Light and dark theme, responsive down to phone width.
+- One light theme matching the Figma design tokens (it no longer switches to dark with the system setting), responsive down to phone width.
 
 ## Two ways it runs
 
@@ -152,6 +152,7 @@ events/<id>
 
 ## Changelog
 
+- **2026-12-10:** Colours: the page always uses the light palette from the Figma "Eye Twin tokens", instead of switching to dark when the computer is in dark mode.
 - **2026-12-10:** v3 follow-up: demo data on first load (queue and safety log), the "Ask AI to check the photo" button now works outside Claude with a simulated advisory check, and the override panel opens by default.
 - **2026-12-10:** v3, study-ready CDSS, matching the Figma v3 design. Triage decision as the headline with a "Why this decision" table and rule-set version; fail-safe abstention states; pass/fail quality checks with retakes; OCT shown as an import; clinical and study (grade-first) modes with time on case; simulated AI assessment; override codes OV1–OV9 with computed direction; incident reports and a safety log; date-of-birth check, expiry and data notice for patients; offline queue; FHIR and PDF export; 3D views cut to Eye and Macula.
 - **2026-10-08:** v2, from digital shadow to digital twin. Added the OCT macula step and 3D macula view, one evolving twin record per eye, the ETDRS grid and thickness trend, the guideline-based care-plan engine with doctor approval and overrides, and the operator's recall list. New screenshot of the doctor view.

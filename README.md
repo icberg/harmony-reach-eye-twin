@@ -10,23 +10,24 @@ Built as part of the Topcon Healthcare case in the Product Development course at
 
 Jump straight to a role: [Operator](https://icberg.github.io/harmony-reach-eye-twin/#operator) · [Doctor](https://icberg.github.io/harmony-reach-eye-twin/#doctor) · [Patient](https://icberg.github.io/harmony-reach-eye-twin/#patient)
 
-![Doctor view: 3D macula twin built from OCT values, ETDRS thickness grid, centre-thickness trend and the proposed care plan](docs/screenshot.png)
+![Doctor view (v3): the triage decision as the headline, and the "Why this decision" table showing each input, the rule it met, and which rule sets the plan](docs/screenshot.png)
 
 ### Try it in two minutes
 
-1. **Doctor:** press **Add a sample patient (3 scans)**. The newest scan opens with the 3D macula, the ETDRS grid and the thickness trend. Choose a retinopathy grade (e.g. *Mild NPDR*), read the proposed plan, and press **Approve plan and send to patient**.
-2. **Operator:** the patient now appears on the **Recall list** with their due date. Press **Start re-screen**, tap **Simulate scan** in the OCT step, and **Send visit to specialist**. Note the visit code, e.g. `HR-4K7QD`.
-3. **Patient:** enter a visit code and press **Open** to see the timeline, the plain-language result and your own 3D eye.
+1. **Doctor (study mode):** press **Add a sample patient (3 scans)**. The newest visit opens with only the retina photo: the twin, OCT values and AI are hidden. Grade it (e.g. *Mild NPDR*), say how sure you are, and press **Commit grade and reveal twin**. The simulated AI disagrees, and the OCT rule sets the decision: *Refer to ophthalmology within 4 weeks*. Approve it, or change it with an OV reason code.
+2. **Doctor:** press **Add an ungradable visit** to see the fail-safe: no plan is proposed, and the case is logged to the safety log. Switch **Mode** to **Clinical** to see the one-screen version.
+3. **Operator:** try **Sample with glare** three times to see the quality gate and the abstention state. Then fill in a name and date of birth, use a normal sample eye, and **Save visit**. Tap the sync status in the header to simulate losing signal: visits queue and send when it comes back.
+4. **Patient:** enter the visit code and the date of birth to see the result, what it means, calendar and directions buttons, and a text-only view.
 
-Stay in the same browser tab the whole time. On GitHub Pages, visits live only in that open page, so a reload clears them (see [Two ways it runs](#two-ways-it-runs)).
+Sample patients' dates of birth: patients A–D `1968-03-14`, patient E `1975-09-02`. Stay in the same browser tab the whole time. On GitHub Pages, visits live only in that open page, so a reload clears them (see [Two ways it runs](#two-ways-it-runs)).
 
 ## The flow
 
 | Role | What they do |
 |---|---|
-| **Operator** (van driver trained as operator) | Works through the recall list → fills in a short intake form → takes or uploads an eye photo → taps the pupil, or lets the page auto-centre it → checks image quality → optionally adds a fundus (retina) photo and OCT macula values → sends. Gets a visit code like `HR-4K7QD`. |
-| **Doctor** (remote specialist) | Sees a queue sorted urgent → waiting → reviewed. Opens a visit and rotates a 3D eye whose iris is the patient's real photo, a 3D retina, and a 3D macula built from OCT thickness. Compares with earlier visits. Grades the photo, reviews the twin's proposed care plan, and approves or changes it. |
-| **Patient** | Enters the visit code and sees a timeline (captured → in review → result), a plain-language result with the next check date, and their own 3D eye. |
+| **Operator** (van driver trained as operator) | Works through the recall list → intake with date of birth → takes or uploads an eye photo → four pass/fail quality checks, with up to 3 retakes → the OCT and retina photo import from the device capture (read-only) → saves, even offline. Gets a visit code like `HR-4K7QD`. |
+| **Doctor** (remote specialist) | Sees a queue sorted urgent → abstained → waiting → reviewed. In **study mode** grades the photo first, then sees the 3D twin, OCT measurements and a simulated AI assessment. In **clinical mode** sees everything on one screen with the plan pre-filled. Approves the triage decision or changes it with coded reasons; reports incidents separately; exports PDF or FHIR JSON. |
+| **Patient** | Enters the visit code and date of birth (5 tries, then a 15-minute lock; codes expire 90 days after the result). Sees a timeline, a plain-language result, what it means, calendar and directions buttons, a contact box, and their 3D eye or a text-only description. |
 
 ## What makes it a twin (v2)
 
@@ -41,16 +42,36 @@ Using the model / shadow / twin levels from Kritzinger et al. (2018), v1 was a v
 
 The demo's OCT values are simulated, and a real deployment would read them from the OCT device. The trend rules are illustrations and have not been validated.
 
+## What v3 adds: a clinical decision support system you can study
+
+v3 follows the design reviewed against Shortliffe & Sepúlveda's (2018) requirements for clinical decision support: no black boxes, respect for clinicians' time, usability, relevance, respectful delivery, a strong scientific foundation, and fail-safe behaviour.
+
+| Requirement | How v3 does it |
+|---|---|
+| **No black boxes** | A **"Why this decision"** table lists every input (photo grade, centre thickness, twin trend, AI), its value, the rule and threshold it met, and its effect. The rule that sets the plan is highlighted. |
+| **Relevance** | The headline answers the specialist's real question, *does this patient need referring, and how soon?* The grade is one input, not the output. |
+| **Fail-safe** | The system **abstains** instead of advising on bad data. An ungradable photo after 3 retakes gives *Cannot propose · refer for human review*. A missing OCT gives a partial decision: the oedema part is not assessed. The simulated AI abstains below a 0.60 confidence floor. |
+| **Knowledge currency** | Every decision shows the rule set version (v1.2), its review date, next review and owner, and the version is saved with the approved plan. |
+| **Scientific foundation** | The twin trend is labelled *not validated, non-inferential* and never changes the decision. The AI is **simulated**, fixed per case with known errors, so reliance on it can be measured. |
+| **Time and usability** | Time on case is measured and saved. The OCT is imported, not typed. The 3D views are cut to Eye and Macula. |
+| **Study-ready** | **Study mode (grade first):** the specialist commits a grade and confidence before the twin, OCT and AI are revealed. **Clinical mode:** one screen, plan pre-filled from the last visit's grade. |
+| **Structured overrides** | Reason codes OV1–OV7 and OV9 (multi-select, one primary). Direction (more or less intensive) is computed, not asked. OV9 needs a note. In study mode: "Was the proposal understood?" and confidence. System faults (formerly OV8) go to a separate **Report a problem** incident log. |
+| **In-use monitoring** | A **safety log** records abstentions, retakes, quality misses (check passed but the specialist calls it ungradable), overrides, AI abstentions and incidents. |
+
+Regulatory framing: this is a concept prototype, not a medical device. Software that informs diagnostic or treatment decisions would fall under EU MDR Rule 11 (class IIa or higher), and an AI system in such a device is high-risk under the EU AI Act. Both would apply before any clinical use.
+
 ## Features
 
+- **Quality gate:** sharpness ≥ 60 (Laplacian variance), brightness 0.25–0.80, glare ≤ 3% of the iris, iris offset ≤ 15%. One failure blocks sending until a retake passes; after 3 failed photos the visit is sent as ungradable.
+- **Offline-first capture:** visits save on the device and queue while there is no signal (tap the sync status to simulate it).
+- **Exports:** FHIR `DiagnosticReport` JSON with SNOMED CT and ICD-10 codes (illustrative, verify before use), and a printable report.
 - **3D eye twin (Three.js):** sclera sphere with a generated vein texture, an iris cap textured from the cropped photo, a transparent cornea and an optic-nerve stub. Orbit, zoom and auto-rotate.
-- **3D retina view:** the fundus photo's brightness becomes a height map on a 160 × 160 mesh, with a foveal pit. If there's no fundus photo, a generated one is used.
 - **3D macula view:** a surface built from the nine OCT thickness values (height ×4), with the ETDRS rings drawn on it, coloured by thickness or by change since the last scan.
 - **Twin measurements:** ETDRS grid with per-sector change, and a centre-thickness trend chart with the DRCR threshold and the twin's projection.
-- **Care-plan engine:** guideline-based proposal with every rule's source shown; overrides need a reason; approved plans feed the operator's recall list.
-- **Image-quality check in the browser:** sharpness (Laplacian variance), brightness, glare and how well the eye is centred, all calculated from canvas pixels, so the photo never has to leave the device for this step.
+- **Triage engine:** guideline rules decide (ICO 2017, DRCR thresholds); the trend and the AI are context only; approved decisions feed the operator's recall list.
+- **Image-quality check in the browser:** all four checks are calculated from canvas pixels, so the photo never has to leave the device for this step.
 - **Pupil finding:** tap or drag to place the iris ring, a slider for its size, or auto-centre on the darkest region.
-- **Sample data:** a "Sample eye" generator, a "Simulate scan" button for OCT, and an "Add a sample patient (3 scans)" button, so you can demo without real photos or devices.
+- **Sample data:** sample eyes (with or without glare), a simulated OCT import, "Add a sample patient (3 scans)" and "Add an ungradable visit", so you can demo without real photos or devices.
 - **Role tabs:** Operator, Doctor and Patient switch instantly within one page, and the URL follows along (`#operator`, `#doctor`, `#patient`), so you can share a link straight to one role.
 - Light and dark theme, responsive down to phone width.
 
@@ -91,35 +112,45 @@ One document per visit (`visits/<code>`) and one twin per eye (`twins/<id>`):
 
 ```text
 visits/<code>
-  code, createdAt, patientName, patientKey, twinId, age, sex, diabetes, visionLoss, eye,
+  code, createdAt, patientName, patientKey, twinId, dob, age, sex, diabetes, visionLoss, eye,
   status: urgent | waiting | reviewed,
-  iqa:   { score, focus, light, centred, glare, ai },
+  iqa:   { gradable, retakes, checks[{ k, pass, detail }], failed[], ai },
   iris:  { cx, cy, r },  irisData, thumbData,  fundusData | fundusId,
   oct:   { device: cirrus | spectralis, cst, inner{S,N,I,T}, outer{S,N,I,T}, simulated },
-  grade: { dr: none | mild | moderate | severe | pdr, ncidme },
-  plan:  { dueDays, dueAt, refer, referDays, basis[], proposed, overridden, reason, approvedAt },
+  aiSim: { referable, conf, abstain, error, model }          (simulated, fixed per case)
+  studyGrade: { grade, ncidme, conf, at, openedAt }          (study mode, committed before reveal)
+  grade: { dr: none | mild | moderate | severe | pdr | ungradable, ncidme },
+  plan:  { dueDays, dueAt, refer, referDays, state: full | partial | none, abstained, basis[],
+           proposed, overridden, override{ codes[], primary, direction, from, to, note, understood, confidence },
+           ruleset, mode, timeOnCaseSec, ai, approvedAt },
   triage:{ level: green | amber | red, note, at }
 
 twins/<patient>-<od|os>
-  patientName, age, sex, eye, history[{ code, at, oct, dr }],
+  patientName, dob, age, sex, eye, history[{ code, at, oct, dr }],
   plan, dueAt, state: awaiting-review | scheduled, updatedAt
+
+events/<id>
+  at, type: abstained | retake | quality-miss | override | incident | ai-abstain, code, text
 ```
 
 ## Clinical sources
 
 - Wong TY et al. *Guidelines on Diabetic Eye Care: The International Council of Ophthalmology Recommendations for Screening, Follow-up, Referral, and Treatment Based on Resource Settings.* Ophthalmology, 2018 (ICO Guidelines 2017, Tables 2a/2b).
 - DRCR Retina Network protocol eligibility criteria for centre-involved DME (e.g. Protocol AN), by OCT device and sex.
+- Shortliffe EH, Sepúlveda MJ. *Clinical Decision Support in the Era of Artificial Intelligence.* JAMA 320(21), 2018.
 - Kritzinger W et al. *Digital Twin in manufacturing: A categorical literature review and classification.* IFAC-PapersOnLine 51(11), 2018.
 
 ## Limits
 
 - No live camera stream. The page uses the browser's photo picker, which opens the camera on phones.
-- OCT values are typed in or simulated. A real version would import them from the device (for example a Topcon Maestro2). Topcon's own thickness scale would need its own threshold or a published conversion, since the DRCR thresholds here are for Cirrus and Spectralis.
-- The plan engine supports a clinician; it doesn't replace one. Every plan needs a doctor's approval, and the twin's trend rules aren't validated.
+- OCT values are simulated and shown as an import. A real version would read them from the device (for example a Topcon Maestro2). Topcon's own thickness scale would need its own threshold or a published conversion, since the DRCR thresholds here are for Cirrus and Spectralis.
+- The triage engine supports a clinician; it doesn't replace one. Every decision needs a specialist's approval. The trend rule isn't validated, the AI is simulated, and the quality thresholds are prototype values still to be validated against expert-labelled images (e.g. EyeQ).
+- The patient code + date-of-birth check and the lock-out run in the page; a real service would enforce them on a server.
 - There are no accounts or access control. **Don't use real patient data.**
 
 ## Changelog
 
+- **2026-12-10:** v3, study-ready CDSS, matching the Figma v3 design. Triage decision as the headline with a "Why this decision" table and rule-set version; fail-safe abstention states; pass/fail quality checks with retakes; OCT shown as an import; clinical and study (grade-first) modes with time on case; simulated AI assessment; override codes OV1–OV9 with computed direction; incident reports and a safety log; date-of-birth check, expiry and data notice for patients; offline queue; FHIR and PDF export; 3D views cut to Eye and Macula.
 - **2026-10-08:** v2, from digital shadow to digital twin. Added the OCT macula step and 3D macula view, one evolving twin record per eye, the ETDRS grid and thickness trend, the guideline-based care-plan engine with doctor approval and overrides, and the operator's recall list. New screenshot of the doctor view.
 - **2026-10-04:** Fixed the role tabs. All three views were showing stacked on one page because a layout style overrode the `hidden` attribute. Switching tabs now shows one role at a time, scrolls to the top, and follows `#role` links. Added a screenshot and a quick-start walkthrough.
 - **2026-10-03:** First release on GitHub Pages.

@@ -53,12 +53,27 @@ const parseCsv = text => { // quoted CSV with "" escapes
     else if (c === '"') q = true; else if (c === ",") { row.push(f); f = ""; } else if (c === "\r") {} else if (c === "\n") { row.push(f); rows.push(row); row = []; f = ""; } else f += c; }
   const [h, ...body] = rows; return { header: h, rows: body.map(r => Object.fromEntries(h.map((k, i) => [k, r[i]]))) };
 };
+// dates as YYYY-MM-DD in local time, n years before today (+ extra days)
+const ymd = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+const yearsAgo = (n, days = 0) => { const d = new Date(); d.setFullYear(d.getFullYear() - n); d.setDate(d.getDate() + days); return ymd(d); };
 const noHScroll = page => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
 
 /* ---------- 1. operator ---------- */
 let page = await ctx.newPage(); watch(page);
 await page.goto(BASE + "/index.html#operator"); await page.waitForTimeout(2500);
-await page.fill("#op-name", "Test patient G"); await page.fill("#op-dob", "1960-05-05");
+// date of birth is checked before a visit can be saved
+ok("operator: date of birth max is today", (await page.getAttribute("#op-dob", "max")) === ymd(new Date()));
+await page.fill("#op-name", "Test patient G");
+const savedVisits = () => page.evaluate(() => EyeTwinTest.counts().main);
+const before = await savedVisits();
+for (const [label, dob, want] of [["future date", yearsAgo(0, 1), "can't be in the future"], ["age 9", yearsAgo(10, 1), "between 10 and 110"], ["age 111", yearsAgo(111), "between 10 and 110"]]) {
+  await page.fill("#op-dob", dob); await page.click("#op-send"); await page.waitForTimeout(250);
+  const msg = (await page.isVisible("#op-dob-err")) ? await page.textContent("#op-dob-err") : "";
+  ok(`operator: ${label} → message, focus, not saved`, msg.includes(want) && await page.evaluate(() => document.activeElement.id) === "op-dob" && !(await page.isVisible("#op-sent")) && (await savedVisits()) === before, msg);
+}
+await page.fill("#op-dob", yearsAgo(10)); await page.waitForTimeout(150);
+ok("operator: age exactly 10 accepted (message cleared)", !(await page.isVisible("#op-dob-err")));
+await page.fill("#op-dob", "1960-05-05");
 for (let i = 0; i < 3; i++) { await page.click("#cap-glare"); await page.waitForTimeout(400); }
 ok("operator: 3 glare photos → abstention state", (await page.textContent("#iqa-state")).includes("Three photos failed"));
 ok("operator: send button offers ungradable save", (await page.textContent("#op-send")).includes("ungradable"));
@@ -135,7 +150,12 @@ ok("doctor view: no horizontal scroll at 400 px", await (async () => { await pag
 /* ---------- 3. patient ---------- */
 // codes from this page: use the reviewed sample visit (DOB 1968-03-14) for the lock-out, and the demo ungradable patient E for a correct open
 await page.click("#role-patient"); await page.waitForTimeout(500);
-for (let i = 0; i < 5; i++) { await page.fill("#pt-code", docCode); await page.fill("#pt-dob", "1999-01-01"); await page.click("#pt-form button[type=submit]"); await page.waitForTimeout(250); }
+ok("patient: date of birth max is today", (await page.getAttribute("#pt-dob", "max")) === ymd(new Date()));
+await page.fill("#pt-code", docCode); await page.fill("#pt-dob", yearsAgo(0, 1)); await page.click("#pt-form button[type=submit]"); await page.waitForTimeout(250);
+ok("patient: future date → message and focus", (await page.textContent("#pt-dob-err")).includes("can't be in the future") && await page.evaluate(() => document.activeElement.id) === "pt-dob");
+let firstTry = "";
+for (let i = 0; i < 5; i++) { await page.fill("#pt-code", docCode); await page.fill("#pt-dob", "1999-01-01"); await page.click("#pt-form button[type=submit]"); await page.waitForTimeout(250); if (!i) firstTry = await page.textContent("#pt-msg"); }
+ok("patient: the future-date attempt didn't use up a try", firstTry.includes("4 tries left") && !(await page.isVisible("#pt-dob-err")), firstTry);
 ok("patient: 5 wrong DOBs → locked", (await page.textContent("#pt-msg")).includes("locked"), await page.textContent("#pt-msg"));
 await page.fill("#pt-code", docCode); await page.fill("#pt-dob", "1968-03-14"); await page.click("#pt-form button[type=submit]"); await page.waitForTimeout(400);
 ok("patient: correct DOB still refused while locked", (await page.textContent("#pt-msg")).includes("locked"));

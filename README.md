@@ -121,11 +121,11 @@ The live demo is served by GitHub Pages from the `main` branch root (Settings â†
 
 ## Tests
 
-[`tests/e2e.mjs`](tests/e2e.mjs) runs the whole prototype in headless Chrome and makes 86 checks:
+[`tests/e2e.mjs`](tests/e2e.mjs) runs the whole prototype in headless Chrome and makes 94 checks:
 
-- **Operator:** the quality gate, offline queue and sync, including after a reload.
+- **Operator:** date-of-birth validation, the quality gate, offline queue and sync, including after a reload.
 - **Doctor:** the grade-first flow and the order and timing of its research events.
-- **Patient portal:** the date-of-birth check and the lock-out.
+- **Patient portal:** the date-of-birth check, the future-date check and the lock-out.
 - **Study run:** a full run with `?study=cases/pilot.json&rater=R01`, checking the arms on every case against `cases/randomisation.json`.
 - **Export:** every exported column is checked against the data dictionary.
 - **Layout and errors:** no horizontal scroll at 400 px and no console errors.
@@ -142,7 +142,7 @@ npm install
 npm test
 ```
 
-The script serves the repo itself on a free local port, so no separate server is needed. It prints one `PASS` or `FAIL` line per check and ends with a count such as `86/86 passed`; the exit code is 1 if anything failed. Screenshots and the exported `events.csv`, `events.json` and `decisions.csv` are saved in `tests/output/` (ignored by git).
+The script serves the repo itself on a free local port, so no separate server is needed. It prints one `PASS` or `FAIL` line per check and ends with a count such as `94/94 passed`; the exit code is 1 if anything failed. Screenshots and the exported `events.csv`, `events.json` and `decisions.csv` are saved in `tests/output/` (ignored by git).
 
 To test a copy that is already running, such as the live demo, point it there instead:
 
@@ -212,6 +212,7 @@ Every event type, payload field, unit and allowed value is in [`docs/data-dictio
 
 ## Changelog
 
+- **2026-12-17:** Date-of-birth checks. At intake the date of birth can't be in the future and the age must be between 10 and 110; otherwise the visit isn't saved, the date field is focused and a short message appears under it. The patient login refuses a future date the same way, without using up one of the 5 tries. Both date fields stop at today (`max`). Covered by 8 new checks in the end-to-end test.
 - **2026-12-17:** Research instrumentation. One structured, append-only event log replaces the ad-hoc safety log (which is now a filtered view of it, with the role on each entry). **Export study data** gives `events.csv`, `events.json` and `decisions.csv`, described in `docs/data-dictionary.md`. A real study mode from the URL (`?study=cases/pilot.json&rater=R01`) with 8 pilot cases, a counterbalanced randomisation file and its generator, per-case arms (twin blind/revealed, proposal minimal/detailed, AI on/off) and a separate in-memory store. Guideline rows link to their verified sources. The offline queue is kept in IndexedDB and survives a reload. End-to-end tests in `tests/e2e.mjs` (`cd tests && npm install && npm test`).
 - **2026-12-10:** Colours: the page always uses the light palette from the Figma "Eye Twin tokens", instead of switching to dark when the computer is in dark mode.
 - **2026-12-10:** v3 follow-up: demo data on first load (queue and safety log), the "Ask AI to check the photo" button now works outside Claude with a simulated advisory check, and the override panel opens by default.

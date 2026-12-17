@@ -245,6 +245,8 @@ button.sync:hover { background: var(--surface) }
 .contact { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--surface); font-size: 13px }
 .pt-text { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; font-size: 15px }
 /* research instrumentation: source links, study run */
+.field-err { color: var(--danger); font-size: 13px; font-weight: 600 }
+input[aria-invalid="true"] { border-color: var(--danger); background: var(--danger-soft) }
 a.srclink { font-size: 12px; font-weight: 600; color: var(--accent); white-space: nowrap }
 .studybar { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; font-size: 14px }
 .studybar b { font-size: 15px }
@@ -291,7 +293,7 @@ body.study-run #queue-panel, body.study-run #log-panel, body.study-run #export-p
         <div class="step-head"><span class="step-no">1</span><h2>Intake</h2></div>
         <div class="grid2">
           <label class="f">Patient name or ID<input type="text" id="op-name" placeholder="e.g. Demo patient A" maxlength="60"></label>
-          <label class="f">Date of birth<input type="date" id="op-dob" min="1900-01-01"></label>
+          <label class="f">Date of birth<input type="date" id="op-dob" min="1900-01-01" aria-describedby="op-dob-err"><span class="field-err" id="op-dob-err" role="alert" hidden></span></label>
         </div>
         <p class="hint" id="op-age"></p>
         <div class="banner info" id="op-returning" hidden></div>
@@ -496,7 +498,7 @@ body.study-run #queue-panel, body.study-run #log-panel, body.study-run #export-p
         <p class="hint">Enter the code the van operator gave you and your date of birth.</p>
         <div class="grid2">
           <label class="f">Visit code<input type="text" id="pt-code" placeholder="HR-XXXXX" maxlength="12" style="font-family:var(--mono);text-transform:uppercase"></label>
-          <label class="f">Date of birth<input type="date" id="pt-dob"></label>
+          <label class="f">Date of birth<input type="date" id="pt-dob" aria-describedby="pt-dob-err"><span class="field-err" id="pt-dob-err" role="alert" hidden></span></label>
         </div>
         <button class="btn primary" type="submit">Open my result</button>
         <p class="hint" id="pt-msg"></p>
@@ -970,6 +972,21 @@ function setStageMode(k, m) {
 }
 const hhmm = ms => new Date(ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 const mmss = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
+// today's date as YYYY-MM-DD in local time (the value format of <input type="date">)
+const todayISO = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+const DOB_AGE = [10, 110];
+// returns a short message, or null if the date of birth is fine; the patient login only checks for a future date
+function dobProblem(dob, { ageRange = true } = {}) {
+  if (!dob) return ageRange ? "Add the date of birth. The patient needs it to open their result." : "Add your date of birth.";
+  if (dob > todayISO()) return "Check the date of birth: it can't be in the future";
+  if (ageRange) { const a = ageFrom(dob); if (a == null || a < DOB_AGE[0] || a > DOB_AGE[1]) return `Check the date of birth: age must be between ${DOB_AGE[0]} and ${DOB_AGE[1]}`; }
+  return null;
+}
+function showDobError(id, msg) {
+  const inp = $(id), err = $(id + "-err");
+  err.textContent = msg || ""; err.hidden = !msg;
+  if (msg) inp.setAttribute("aria-invalid", "true"); else inp.removeAttribute("aria-invalid");
+}
 const ageFrom = dob => { if (!dob) return null; const b = new Date(dob + "T00:00:00"), n = new Date(); let a = n.getFullYear() - b.getFullYear(); if (n < new Date(n.getFullYear(), b.getMonth(), b.getDate())) a--; return a >= 0 && a < 130 ? a : null; };
 /* ---------------- research event log: one structured, append-only logger ----------------
    Every entry has the same envelope (see docs/data-dictionary.md). Payloads are small and never hold free text about the patient. */
@@ -1155,7 +1172,7 @@ document.querySelectorAll("#op-intake .seg").forEach(seg => seg.addEventListener
 }));
 $("op-intake").addEventListener("submit", e => e.preventDefault());
 const renderAge = () => { const a = ageFrom($("op-dob").value); $("op-age").textContent = a != null ? `Age ${a}. The patient opens their result with the visit code and this date of birth.` : "The patient opens their result with the visit code and this date of birth."; };
-$("op-dob").addEventListener("input", renderAge);
+$("op-dob").addEventListener("input", () => { renderAge(); const v = $("op-dob").value; showDobError("op-dob", v ? dobProblem(v) : null); });
 
 /* returning patient: the new visit extends the same eye twin */
 function checkReturning() {
@@ -1211,7 +1228,7 @@ function renderRecall() {
 $("recall").addEventListener("click", e => {
   const b = e.target.closest("button[data-tid]"); if (!b) return;
   const t = S.twins.find(x => x.id === b.dataset.tid); if (!t) return;
-  $("op-name").value = t.patientName; $("op-dob").value = t.dob || ""; renderAge();
+  $("op-name").value = t.patientName; $("op-dob").value = t.dob || ""; renderAge(); showDobError("op-dob", null);
   setIntake("sex", t.sex || "F"); setIntake("diabetes", t.diabetes ? "yes" : "no"); setIntake("visionLoss", "no"); setIntake("eye", t.eye || "OD");
   $("op-sent").hidden = true; $("op-send").hidden = false; S.fails = 0; S.countedFor = -1; S.photoNo = 0; renderIQA();
   importOct();
@@ -1235,7 +1252,8 @@ async function storeVisit(doc, blobs) {
 $("op-send").onclick = async () => {
   const name = $("op-name").value.trim(), dob = $("op-dob").value;
   if (!name) { $("op-name").focus(); toast("Add the patient's name or ID first."); return; }
-  if (!dob || ageFrom(dob) == null) { $("op-dob").focus(); toast("Add the patient's date of birth. They need it to open their result."); return; }
+  const dobErr = dobProblem(dob);
+  if (dobErr) { showDobError("op-dob", dobErr); $("op-dob").focus(); return; }
   const q = S.q || quality(S.photo, S.iris);
   if (!q.gradable && S.fails < MAX_RETAKES) { toast("Retake the photo first: it didn't pass the quality check."); return; }
   const btn = $("op-send"); btn.disabled = true;
@@ -1267,7 +1285,7 @@ $("op-send").onclick = async () => {
 };
 $("op-copy").onclick = async () => { const t = $("op-code").textContent; try { await navigator.clipboard.writeText(t); toast("Code copied."); } catch { const r = document.createRange(); r.selectNodeContents($("op-code")); getSelection().removeAllRanges(); getSelection().addRange(r); toast("Code selected — copy it from here."); } };
 $("op-next").onclick = () => {
-  $("op-sent").hidden = true; $("op-send").hidden = false; $("op-name").value = ""; $("op-dob").value = ""; renderAge();
+  $("op-sent").hidden = true; $("op-send").hidden = false; $("op-name").value = ""; $("op-dob").value = ""; renderAge(); showDobError("op-dob", null);
   S.prevOct = null; S.fails = 0; S.countedFor = -1; S.photoNo = 0;
   Object.entries({ sex: "F", diabetes: "no", visionLoss: "no", eye: "OD" }).forEach(([k, v]) => setIntake(k, v));
   S.fundus = null; $("fundus-state").textContent = "Simulated retina photo";
@@ -1930,7 +1948,14 @@ async function openPatient(code, dob) {
     await showInViewer("pt", ensureViewer("pt", "pt-stage"), v);
   });
 }
-$("pt-form").addEventListener("submit", e => { e.preventDefault(); openPatient($("pt-code").value, $("pt-dob").value); });
+$("pt-form").addEventListener("submit", e => {
+  e.preventDefault();
+  const dob = $("pt-dob").value, err = dob && dob > todayISO() ? dobProblem(dob, { ageRange: false }) : null;
+  showDobError("pt-dob", err);
+  if (err) { $("pt-dob").focus(); return; } // not sent, so it doesn't use up one of the 5 tries
+  openPatient($("pt-code").value, dob);
+});
+$("pt-dob").addEventListener("input", () => { const v = $("pt-dob").value; showDobError("pt-dob", v && v > todayISO() ? dobProblem(v, { ageRange: false }) : null); });
 
 /* ---------------- boot ---------------- */
 async function boot() {
@@ -1948,6 +1973,7 @@ async function boot() {
   setRole(["operator", "doctor", "patient"].includes(start) ? start : "operator");
   setPhoto(s0.canvas, s0.iris, true, false);
   ensureViewer("op", "op-stage");
+  $("op-dob").max = $("pt-dob").max = todayISO();
   renderAge(); importOct(); renderLog();
   const c = window.claude;
   let db = null, assets = null;

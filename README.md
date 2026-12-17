@@ -119,6 +119,37 @@ You need to be online, because Three.js r128 loads from cdnjs and jsDelivr.
 
 The live demo is served by GitHub Pages from the `main` branch root (Settings → Pages → Deploy from branch).
 
+## Tests
+
+[`tests/e2e.mjs`](tests/e2e.mjs) runs the whole prototype in headless Chrome and makes 86 checks:
+
+- **Operator:** the quality gate, offline queue and sync, including after a reload.
+- **Doctor:** the grade-first flow and the order and timing of its research events.
+- **Patient portal:** the date-of-birth check and the lock-out.
+- **Study run:** a full run with `?study=cases/pilot.json&rater=R01`, checking the arms on every case against `cases/randomisation.json`.
+- **Export:** every exported column is checked against the data dictionary.
+- **Layout and errors:** no horizontal scroll at 400 px and no console errors.
+
+The page itself still needs nothing installed; only the test does. You need:
+
+- **Node.js 20 or newer**
+- **Google Chrome.** The test drives your installed Chrome through [`playwright-core`](https://www.npmjs.com/package/playwright-core), so it doesn't download a browser. Without Chrome, run `npx playwright-core install chromium` once in `tests/`, then set `CHROME_CHANNEL=chromium` when you run the test.
+- **Internet access,** because the page loads Three.js and fonts from CDNs.
+
+```bash
+cd tests
+npm install
+npm test
+```
+
+The script serves the repo itself on a free local port, so no separate server is needed. It prints one `PASS` or `FAIL` line per check and ends with a count such as `86/86 passed`; the exit code is 1 if anything failed. Screenshots and the exported `events.csv`, `events.json` and `decisions.csv` are saved in `tests/output/` (ignored by git).
+
+To test a copy that is already running, such as the live demo, point it there instead:
+
+```bash
+BASE_URL=https://icberg.github.io/harmony-reach-eye-twin npm test
+```
+
 ## Tech
 
 - HTML, CSS and vanilla JavaScript in one file
@@ -181,7 +212,7 @@ Every event type, payload field, unit and allowed value is in [`docs/data-dictio
 
 ## Changelog
 
-- **2026-12-17:** Research instrumentation. One structured, append-only event log replaces the ad-hoc safety log (which is now a filtered view of it, with the role on each entry). **Export study data** gives `events.csv`, `events.json` and `decisions.csv`, described in `docs/data-dictionary.md`. A real study mode from the URL (`?study=cases/pilot.json&rater=R01`) with 8 pilot cases, a counterbalanced randomisation file and its generator, per-case arms (twin blind/revealed, proposal minimal/detailed, AI on/off) and a separate in-memory store. Guideline rows link to their verified sources. The offline queue is kept in IndexedDB and survives a reload.
+- **2026-12-17:** Research instrumentation. One structured, append-only event log replaces the ad-hoc safety log (which is now a filtered view of it, with the role on each entry). **Export study data** gives `events.csv`, `events.json` and `decisions.csv`, described in `docs/data-dictionary.md`. A real study mode from the URL (`?study=cases/pilot.json&rater=R01`) with 8 pilot cases, a counterbalanced randomisation file and its generator, per-case arms (twin blind/revealed, proposal minimal/detailed, AI on/off) and a separate in-memory store. Guideline rows link to their verified sources. The offline queue is kept in IndexedDB and survives a reload. End-to-end tests in `tests/e2e.mjs` (`cd tests && npm install && npm test`).
 - **2026-12-10:** Colours: the page always uses the light palette from the Figma "Eye Twin tokens", instead of switching to dark when the computer is in dark mode.
 - **2026-12-10:** v3 follow-up: demo data on first load (queue and safety log), the "Ask AI to check the photo" button now works outside Claude with a simulated advisory check, and the override panel opens by default.
 - **2026-12-10:** v3, study-ready CDSS, matching the Figma v3 design. Triage decision as the headline with a "Why this decision" table and rule-set version; fail-safe abstention states; pass/fail quality checks with retakes; OCT shown as an import; clinical and study (grade-first) modes with time on case; simulated AI assessment; override codes OV1–OV9 with computed direction; incident reports and a safety log; date-of-birth check, expiry and data notice for patients; offline queue; FHIR and PDF export; 3D views cut to Eye and Macula.

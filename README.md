@@ -21,6 +21,8 @@ On GitHub Pages the page opens with demo data: a review queue (Sample patient C 
 3. **Operator:** try **Sample with glare** three times to see the quality gate and the abstention state. Then fill in a name and date of birth, use a normal sample eye, and **Save visit**. Tap the sync status in the header to simulate losing signal: visits queue and send when it comes back.
 4. **Patient:** enter the visit code and the date of birth to see the result, what it means, calendar and directions buttons, and a text-only view.
 
+5. **Study run:** open [`?study=cases/pilot.json&rater=R01`](https://icberg.github.io/harmony-reach-eye-twin/?study=cases/pilot.json&rater=R01) to take part as participant R01: eight cases in a fixed order, each in its own study condition, then **Export study data** at the end. See [Research instrumentation](#research-instrumentation).
+
 Sample patients' dates of birth: patients A–D `1968-03-14`, patient E `1975-09-02`. Stay in the same browser tab the whole time. On GitHub Pages, visits live only in that open page, so a reload clears them (see [Two ways it runs](#two-ways-it-runs)).
 
 ## The flow
@@ -60,12 +62,29 @@ v3 follows the design reviewed against Shortliffe & Sepúlveda's (2018) requirem
 | **Structured overrides** | Reason codes OV1–OV7 and OV9 (multi-select, one primary). Direction (more or less intensive) is computed, not asked. OV9 needs a note. In study mode: "Was the proposal understood?" and confidence. System faults (formerly OV8) go to a separate **Report a problem** incident log. |
 | **In-use monitoring** | A **safety log** records abstentions, retakes, quality misses (check passed but the specialist calls it ungradable), overrides, AI abstentions and incidents. |
 
+## Research instrumentation
+
+The prototype is also the instrument for a master's thesis on human-AI decision support, so every step is logged for analysis.
+
+| Part | What it does |
+|---|---|
+| **Research event log** | One structured, append-only logger. Every entry has the same envelope (`id`, `seq`, `at`, `session`, `role`, `rater`, `mode`, `arm`, `caseId`, `code`, `type`) and a small payload with no free text about the patient. 15 event types cover the whole path: `capture.photo` → `quality.verdict` → `visit.saved` → `visit.synced` → `case.opened` → `grade.committed` → `twin.revealed` → `ai.shown` → `proposal.shown` → `override.made` → `decision.approved`, plus `incident.reported`, `quality.miss`, `portal.opened` and `mode.changed`. The safety log panel is now a filtered view of it, and shows who did what (operator, doctor, patient or system). |
+| **Export** | **Export study data** downloads `events.csv`, `events.json` and `decisions.csv` (one row per approved decision: committed vs final grade, AI call and its known-error flag, proposal vs final plan, override codes, direction, time on case). The CSVs open cleanly in Excel and R: UTF-8 with BOM, every field quoted, ISO timestamps in an extra column. Every column is described in [`docs/data-dictionary.md`](docs/data-dictionary.md). |
+| **Study run** | `?study=cases/pilot.json&rater=R01` loads the cases, and the order and condition for that participant from [`cases/randomisation.json`](cases/randomisation.json). Each case switches three arms: **twin** `blind` (grade first) or `revealed` (everything at once), **proposal** `detailed` (headline + "Why this decision") or `minimal` (headline only), **AI** `on` or `off`. Branding, role tabs, the queue and demo buttons are hidden; the header shows "Case 3 of 8". All writes go to a separate in-memory store, never the shared one, and the end screen offers the export. |
+| **Cases** | [`cases/pilot.json`](cases/pilot.json) has 8 synthetic cases built with the page's own sample generators (`index.html?make=cases` rebuilds it): normal, mild, centre swelling, no OCT, ungradable, AI wrong ×2 (a missed swelling and a false alarm), AI abstains. Each holds a full visit with its photo, OCT values and a fixed simulated AI output with a known-error flag. |
+| **Randomisation** | [`cases/make-randomisation.mjs`](cases/make-randomisation.mjs) (`node cases/make-randomisation.mjs --raters 8`) builds a Williams balanced Latin square for case order and a cyclic Latin square for the 2 × 2 × 2 conditions: each participant sees every condition once, and each case is seen under every condition once per 8 participants. Conditions are not balanced by position; the script explains why. |
+
+To run a session: give each participant a link with their own id (`R01`–`R08`), let them finish all eight cases, and collect the three exported files before the tab is closed. Nothing is kept after a reload.
+
+> The pilot photos are synthetic and do not show real retinopathy, so the cases test the workflow and the logging, not grading accuracy. A real study needs expert-labelled images (for example from IDRiD or EyeQ) in the same case format.
+
 Regulatory framing: this is a concept prototype, not a medical device. Software that informs diagnostic or treatment decisions would fall under EU MDR Rule 11 (class IIa or higher), and an AI system in such a device is high-risk under the EU AI Act. Both would apply before any clinical use.
 
 ## Features
 
 - **Quality gate:** sharpness ≥ 60 (Laplacian variance), brightness 0.25–0.80, glare ≤ 3% of the iris, iris offset ≤ 15%. One failure blocks sending until a retake passes; after 3 failed photos the visit is sent as ungradable.
-- **Offline-first capture:** visits save on the device and queue while there is no signal (tap the sync status to simulate it).
+- **Offline-first capture:** visits save on the device and queue while there is no signal (tap the sync status to simulate it). The queue is kept in IndexedDB, so it survives a reload and sends when the page is back online.
+- **Linked sources:** every guideline row in "Why this decision" links to its source: the ICO 2017 guideline paper (Wong et al., *Ophthalmology* 2018) and the DRCR.net Protocol AC registration that states the centre-thickness thresholds.
 - **Exports:** FHIR `DiagnosticReport` JSON with SNOMED CT and ICD-10 codes (illustrative, verify before use), and a printable report.
 - **3D eye twin (Three.js):** sclera sphere with a generated vein texture, an iris cap textured from the cropped photo, a transparent cornea and an optic-nerve stub. Orbit, zoom and auto-rotate.
 - **3D macula view:** a surface built from the nine OCT thickness values (height ×4), with the ETDRS rings drawn on it, coloured by thickness or by change since the last scan.
@@ -131,14 +150,23 @@ twins/<patient>-<od|os>
   patientName, dob, age, sex, eye, history[{ code, at, oct, dr }],
   plan, dueAt, state: awaiting-review | scheduled, updatedAt
 
-events/<id>
-  at, type: abstained | retake | quality-miss | override | incident | ai-abstain, code, text
+events/<id>                                                  (append-only research event log)
+  id, seq, at, session, role: operator | doctor | patient | system, rater, mode, arm, caseId, code,
+  type: capture.photo | quality.verdict | visit.saved | visit.synced | case.opened | grade.committed |
+        twin.revealed | ai.shown | proposal.shown | override.made | decision.approved |
+        incident.reported | quality.miss | portal.opened | mode.changed,
+  payload: { …small, type-specific, no free text… }
+
+incidents/<id>
+  at, kind: wrong_patient | wrong_eye | software | sync | other, code, role, note
 ```
+
+Every event type, payload field, unit and allowed value is in [`docs/data-dictionary.md`](docs/data-dictionary.md).
 
 ## Clinical sources
 
-- Wong TY et al. *Guidelines on Diabetic Eye Care: The International Council of Ophthalmology Recommendations for Screening, Follow-up, Referral, and Treatment Based on Resource Settings.* Ophthalmology, 2018 (ICO Guidelines 2017, Tables 2a/2b).
-- DRCR Retina Network protocol eligibility criteria for centre-involved DME (e.g. Protocol AN), by OCT device and sex.
+- Wong TY et al. *Guidelines on Diabetic Eye Care: The International Council of Ophthalmology Recommendations for Screening, Follow-up, Referral, and Treatment Based on Resource Settings.* Ophthalmology 125(10), 2018. [doi:10.1016/j.ophtha.2018.04.007](https://doi.org/10.1016/j.ophtha.2018.04.007) (ICO Guidelines 2017, Tables 2a/2b). Guideline page: [icoph.org](https://icoph.org/eye-care-delivery/diabetic-eye-care/).
+- DRCR Retina Network centre-involved DME thresholds by OCT device and sex (Cirrus ≥ 290 µm women / ≥ 305 µm men; Spectralis ≥ 305 / ≥ 320 µm), as stated in the eligibility criteria of DRCR.net Protocol AC, [NCT03321513](https://clinicaltrials.gov/study/NCT03321513).
 - Shortliffe EH, Sepúlveda MJ. *Clinical Decision Support in the Era of Artificial Intelligence.* JAMA 320(21), 2018.
 - Kritzinger W et al. *Digital Twin in manufacturing: A categorical literature review and classification.* IFAC-PapersOnLine 51(11), 2018.
 
@@ -149,9 +177,11 @@ events/<id>
 - The triage engine supports a clinician; it doesn't replace one. Every decision needs a specialist's approval. The trend rule isn't validated, the AI is simulated, and the quality thresholds are prototype values still to be validated against expert-labelled images (e.g. EyeQ).
 - The patient code + date-of-birth check and the lock-out run in the page; a real service would enforce them on a server.
 - There are no accounts or access control. **Don't use real patient data.**
+- In live-sync mode the page shows and exports the newest 5,000 events. The append-only rule is enforced by the page; a real deployment would also enforce it in the database rules.
 
 ## Changelog
 
+- **2026-12-17:** Research instrumentation. One structured, append-only event log replaces the ad-hoc safety log (which is now a filtered view of it, with the role on each entry). **Export study data** gives `events.csv`, `events.json` and `decisions.csv`, described in `docs/data-dictionary.md`. A real study mode from the URL (`?study=cases/pilot.json&rater=R01`) with 8 pilot cases, a counterbalanced randomisation file and its generator, per-case arms (twin blind/revealed, proposal minimal/detailed, AI on/off) and a separate in-memory store. Guideline rows link to their verified sources. The offline queue is kept in IndexedDB and survives a reload.
 - **2026-12-10:** Colours: the page always uses the light palette from the Figma "Eye Twin tokens", instead of switching to dark when the computer is in dark mode.
 - **2026-12-10:** v3 follow-up: demo data on first load (queue and safety log), the "Ask AI to check the photo" button now works outside Claude with a simulated advisory check, and the override panel opens by default.
 - **2026-12-10:** v3, study-ready CDSS, matching the Figma v3 design. Triage decision as the headline with a "Why this decision" table and rule-set version; fail-safe abstention states; pass/fail quality checks with retakes; OCT shown as an import; clinical and study (grade-first) modes with time on case; simulated AI assessment; override codes OV1–OV9 with computed direction; incident reports and a safety log; date-of-birth check, expiry and data notice for patients; offline queue; FHIR and PDF export; 3D views cut to Eye and Macula.

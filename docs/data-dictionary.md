@@ -109,7 +109,7 @@ Each payload key has its own column, `p_<key>`. It is empty for event types that
 | `p_hasNote` | boolean | override.made | TRUE if the specialist wrote a note. The text itself is not logged. |
 | `p_overridden` | boolean | decision.approved | TRUE if the approved plan differs from the proposal. |
 | `p_abstained` | boolean | decision.approved | TRUE if there was no proposal (ungradable), so the decision is the specialist's own. |
-| `p_timeOnCaseSec` | integer, s | decision.approved | Seconds from `case.opened` to approval. |
+| `p_timeOnCaseSec` | integer, s | decision.approved | Seconds from `case.opened` to the first approval. A later edit keeps this value; it is empty if the first review wasn't timed. |
 | `p_kind` | string | incident.reported | `wrong_patient`, `wrong_eye`, `software`, `sync` or `other`. |
 | `p_ok` | boolean | portal.opened | TRUE if the result opened. |
 | `p_reason` | string | portal.opened | Why it did not open: `wrong_dob` (the code and date of birth don't match a visit; an unknown code looks the same to the patient and is logged the same way), `locked` (5 wrong tries, 15-minute lock) or `expired` (90 days after the result). Empty when `ok` is TRUE. |

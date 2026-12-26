@@ -1,0 +1,15 @@
+{
+  "name": "harmony-reach-eye-twin-tests",
+  "private": true,
+  "description": "End-to-end tests for index.html (headless Chrome via Playwright). The page itself has no build step or dependencies.",
+  "type": "module",
+  "scripts": {
+    "test": "node e2e.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

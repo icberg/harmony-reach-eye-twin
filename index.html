@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Harmony Reach Eye Twin: operator capture, remote specialist review of a 3D eye twin, and patient result. Student concept prototype, not a medical device.">
 <title>Harmony Reach Eye Twin</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23fff' stroke='%230E7484' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='8' fill='%230E7484'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%230A121C'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
@@ -243,6 +244,14 @@ button.sync:hover { background: var(--surface) }
 .notice { font-size: 12px; color: var(--muted); border-left: 3px solid var(--line); padding: 4px 10px; margin: 0 }
 .contact { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--surface); font-size: 13px }
 .pt-text { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; font-size: 15px }
+/* research instrumentation: source links, study run */
+.field-err { color: var(--danger); font-size: 13px; font-weight: 600 }
+input[aria-invalid="true"] { border-color: var(--danger); background: var(--danger-soft) }
+a.srclink { font-size: 12px; font-weight: 600; color: var(--accent); white-space: nowrap }
+.studybar { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; font-size: 14px }
+.studybar b { font-size: 15px }
+body.study-run .brand, body.study-run .roles, body.study-run #modesw, body.study-run #sync,
+body.study-run #queue-panel, body.study-run #log-panel, body.study-run #export-panel, body.study-run #ex-row, body.study-run #dr-hist-wrap { display: none !important }
 #print-report { display: none }
 @media print {
   body { background: #fff; color: #000; padding: 0 }
@@ -267,6 +276,7 @@ button.sync:hover { background: var(--surface) }
     </nav>
     <div class="modesw" id="modesw" hidden><span class="ovl">Mode</span>
       <div class="seg" id="mode-seg"><button type="button" data-v="clinical" aria-pressed="false">Clinical</button><button type="button" data-v="study" aria-pressed="true">Study</button></div></div>
+    <div class="studybar" id="studybar" hidden><span class="ovl">Study session</span><span id="study-rater"></span><b class="mono" id="study-count"></b></div>
     <button class="sync" id="sync" type="button" title="Demo: tap to simulate losing and regaining signal"><i></i><span id="sync-text">Connecting…</span></button>
   </header>
 
@@ -283,7 +293,7 @@ button.sync:hover { background: var(--surface) }
         <div class="step-head"><span class="step-no">1</span><h2>Intake</h2></div>
         <div class="grid2">
           <label class="f">Patient name or ID<input type="text" id="op-name" placeholder="e.g. Demo patient A" maxlength="60"></label>
-          <label class="f">Date of birth<input type="date" id="op-dob" min="1900-01-01"></label>
+          <label class="f">Date of birth<input type="date" id="op-dob" min="1900-01-01" aria-describedby="op-dob-err"><span class="field-err" id="op-dob-err" role="alert" hidden></span></label>
         </div>
         <p class="hint" id="op-age"></p>
         <div class="banner info" id="op-returning" hidden></div>
@@ -370,20 +380,36 @@ button.sync:hover { background: var(--surface) }
   <!-- DOCTOR -->
   <section class="view doctor" id="view-doctor" hidden>
     <div class="col">
-      <section class="panel">
+      <section class="panel" id="study-panel" hidden>
+        <h2 id="study-title">Case 1 of 8</h2>
+        <p class="hint" id="study-help">Review the case on the right and approve a decision. Your answers are stored on this device only, for the study export.</p>
+        <button class="btn primary" type="button" id="study-next" hidden>Next case</button>
+      </section>
+      <section class="panel" id="queue-panel">
         <div class="row" style="justify-content:space-between"><h2>Review queue</h2><span class="hint" id="q-count"></span></div>
         <div class="queue" id="queue"></div>
         <button class="btn" type="button" id="seed-sample">Add a sample patient (3 scans)</button>
         <button class="btn" type="button" id="seed-ungradable">Add an ungradable visit</button>
       </section>
-      <section class="panel">
+      <section class="panel" id="log-panel">
         <h2>Safety log · this shift</h2>
         <p class="hint">Near-misses are logged automatically for in-use monitoring: abstentions, quality misses, retakes, overrides and incidents.</p>
         <div class="log" id="log"></div>
         <p class="hint">Monthly: OV9 notes are re-coded, and quality thresholds are re-checked against the specialists' ungradable calls.</p>
       </section>
+      <section class="panel" id="export-panel">
+        <h2>Research data</h2>
+        <p class="hint">Every step is logged as a research event. Export downloads three files: <span class="mono">events.csv</span>, <span class="mono">events.json</span> and <span class="mono">decisions.csv</span>. The columns are described in <a href="docs/data-dictionary.md" target="_blank" rel="noopener">the data dictionary</a>.</p>
+        <button class="btn" type="button" id="export-study">Export study data</button>
+      </section>
     </div>
     <div class="col" id="dr-detail">
+      <section class="panel" id="study-end" hidden>
+        <h2>All cases done. Thank you.</h2>
+        <p id="study-end-txt"></p>
+        <p class="hint">Download the study data before you close this page. It is not stored anywhere else.</p>
+        <button class="btn primary" type="button" id="export-study-end">Export study data</button>
+      </section>
       <div class="empty" id="dr-empty"><b>No visit selected</b>Visits appear here the moment an operator sends them. Pick one from the queue, or add a sample visit to try the review.</div>
       <div id="dr-body" class="col" hidden>
         <div class="banner info mode-banner" id="dr-banner"><span id="dr-banner-txt"></span><span class="mono" id="dr-clock"></span></div>
@@ -451,14 +477,14 @@ button.sync:hover { background: var(--surface) }
           <div class="incident">
             <div class="row"><button class="btn" type="button" id="inc-open">⚠ Report a problem</button><span>Wrong patient, wrong eye, software or sync fault. Logged as a safety incident and sent to the service lead. It does not count as an override.</span></div>
             <div class="row" id="inc-form" hidden>
-              <select id="inc-type" style="flex:1 1 180px;width:auto"><option value="Wrong patient">Wrong patient</option><option value="Wrong eye">Wrong eye</option><option value="Software fault">Software fault</option><option value="Sync or data fault">Sync or data fault</option><option value="Other">Other</option></select>
+              <select id="inc-type" style="flex:1 1 180px;width:auto"><option value="wrong_patient">Wrong patient</option><option value="wrong_eye">Wrong eye</option><option value="software">Software fault</option><option value="sync">Sync or data fault</option><option value="other">Other</option></select>
               <input type="text" id="inc-note" maxlength="200" placeholder="What happened?" style="flex:3 1 220px">
               <button class="btn danger" type="button" id="inc-log">Log incident</button>
             </div>
           </div>
           <label class="f">Note for the patient<textarea id="dr-note" placeholder="Plain language, e.g. 'Small changes seen. We'll check again at the next van visit.'"></textarea></label>
           <button class="btn primary" type="button" id="dr-send" disabled>Approve decision and send to patient</button>
-          <div class="row"><button class="btn" type="button" id="ex-pdf">Export PDF</button><button class="btn" type="button" id="ex-fhir">Export FHIR JSON</button><span class="hint">FHIR DiagnosticReport with SNOMED CT and ICD-10 codes, so the result can go into hospital records. Codes are illustrative; verify before use.</span></div>
+          <div class="row" id="ex-row"><button class="btn" type="button" id="ex-pdf">Export PDF</button><button class="btn" type="button" id="ex-fhir">Export FHIR JSON</button><span class="hint">FHIR DiagnosticReport with SNOMED CT and ICD-10 codes, so the result can go into hospital records. Codes are illustrative; verify before use.</span></div>
         </section>
       </div>
     </div>
@@ -472,7 +498,7 @@ button.sync:hover { background: var(--surface) }
         <p class="hint">Enter the code the van operator gave you and your date of birth.</p>
         <div class="grid2">
           <label class="f">Visit code<input type="text" id="pt-code" placeholder="HR-XXXXX" maxlength="12" style="font-family:var(--mono);text-transform:uppercase"></label>
-          <label class="f">Date of birth<input type="date" id="pt-dob"></label>
+          <label class="f">Date of birth<input type="date" id="pt-dob" aria-describedby="pt-dob-err"><span class="field-err" id="pt-dob-err" role="alert" hidden></span></label>
         </div>
         <button class="btn primary" type="submit">Open my result</button>
         <p class="hint" id="pt-msg"></p>
@@ -510,25 +536,37 @@ const ago = (ms) => { const s = Math.round((Date.now() - ms) / 1000); if (s < 60
 const store = { get(k) { try { return localStorage.getItem(k) } catch { return null } }, set(k, v) { try { localStorage.setItem(k, v) } catch {} } };
 
 /* ---------------- data layer: shared db when available, this-device memory otherwise ---------------- */
-const mem = { docs: new Map(), subs: new Set() };
+// two in-memory namespaces: the normal one, and a separate one for study runs, so study writes never reach the real store
+const memMain = { docs: new Map(), subs: new Set() }, memStudy = { docs: new Map(), subs: new Set() };
+let mem = memMain;
 const memNotify = () => mem.subs.forEach(fn => fn());
 const deepMerge = (t, s) => { for (const k of Object.keys(s)) { const v = s[k]; if (v && typeof v === "object" && !Array.isArray(v) && t[k] && typeof t[k] === "object" && !Array.isArray(t[k])) deepMerge(t[k], v); else t[k] = structuredClone(v); } return t; };
+// newest first; events that share a millisecond keep their logged order through seq
+const byOrder = order => (a, b) => (b[order] || 0) - (a[order] || 0) || (b.seq || 0) - (a.seq || 0);
 const Data = {
-  live: false, db: null, assets: null,
-  async set(col, id, doc) { if (this.db) return this.db.doc(col + "/" + id).set(doc); mem.docs.set(col + "/" + id, structuredClone(doc)); memNotify(); },
-  async patch(col, id, part) { if (this.db) return this.db.doc(col + "/" + id).update(part); const d = mem.docs.get(col + "/" + id); if (d) { deepMerge(d, part); memNotify(); } },
-  async get(col, id) { if (this.db) { const s = await this.db.doc(col + "/" + id).get(); return s.exists ? s.data() : null; } const d = mem.docs.get(col + "/" + id); return d ? structuredClone(d) : null; },
-  watchCol(col, order, fn) {
-    if (this.db) return this.db.collection(col).orderBy(order, "desc").limit(200).onSnapshot(s => fn(s.docs.map(d => d.data())), e => toast("Live updates stopped (" + e.code + "). Reload to reconnect."));
-    const run = () => fn([...mem.docs.entries()].filter(([k]) => k.startsWith(col + "/")).map(([, v]) => v).sort((a, b) => (b[order] || 0) - (a[order] || 0)));
-    mem.subs.add(run); run(); return () => mem.subs.delete(run);
+  live: false, db: null, assets: null, study: false,
+  get remote() { return this.study ? null : this.db; },
+  useStudyStore() { this.study = true; mem = memStudy; },
+  async set(col, id, doc) { if (this.remote) return this.remote.doc(col + "/" + id).set(doc); mem.docs.set(col + "/" + id, structuredClone(doc)); memNotify(); },
+  // append-only write: refuses to replace an existing document (used for the research event log)
+  async append(col, id, doc) {
+    if (this.remote) { const ref = this.remote.doc(col + "/" + id); if ((await ref.get()).exists) throw Object.assign(new Error("exists"), { code: "append_only" }); return ref.set(doc); }
+    if (mem.docs.has(col + "/" + id)) throw Object.assign(new Error("exists"), { code: "append_only" });
+    mem.docs.set(col + "/" + id, Object.freeze(structuredClone(doc))); memNotify();
+  },
+  async patch(col, id, part) { if (this.remote) return this.remote.doc(col + "/" + id).update(part); const d = mem.docs.get(col + "/" + id); if (d) { deepMerge(d, part); memNotify(); } },
+  async get(col, id) { if (this.remote) { const s = await this.remote.doc(col + "/" + id).get(); return s.exists ? s.data() : null; } const d = mem.docs.get(col + "/" + id); return d ? structuredClone(d) : null; },
+  watchCol(col, order, fn, limit = 200) {
+    if (this.remote) return this.remote.collection(col).orderBy(order, "desc").limit(limit).onSnapshot(s => fn(s.docs.map(d => d.data()).sort(byOrder(order))), e => toast("Live updates stopped (" + e.code + "). Reload to reconnect."));
+    const m = mem, run = () => fn([...m.docs.entries()].filter(([k]) => k.startsWith(col + "/")).map(([, v]) => v).sort(byOrder(order)));
+    m.subs.add(run); run(); return () => m.subs.delete(run);
   },
   watchDoc(col, id, fn) {
-    if (this.db) return this.db.doc(col + "/" + id).onSnapshot(s => fn(s.exists ? s.data() : null), () => fn(null));
-    const run = () => fn(mem.docs.get(col + "/" + id) || null); mem.subs.add(run); run(); return () => mem.subs.delete(run);
+    if (this.remote) return this.remote.doc(col + "/" + id).onSnapshot(s => fn(s.exists ? s.data() : null), () => fn(null));
+    const m = mem, run = () => fn(m.docs.get(col + "/" + id) || null); m.subs.add(run); run(); return () => m.subs.delete(run);
   },
   async upload(blob) {
-    if (this.assets) { try { const r = await this.assets.upload(blob, { type: blob.type || "image/jpeg" }); return r.id; } catch (e) { return null; } }
+    if (this.assets && !this.study) { try { const r = await this.assets.upload(blob, { type: blob.type || "image/jpeg" }); return r.id; } catch (e) { return null; } }
     return null;
   },
   url(id) { return id ? "/_blob/" + id : null; }
@@ -630,6 +668,15 @@ const REFERABLE = g => ["moderate", "severe", "pdr"].includes(g);
 // the rule set in force: version, review date and owner are shown on every decision (knowledge currency)
 const RULESET = { version: "1.2", sources: "ICO Guidelines for Diabetic Eye Care 2017 (Tables 2a/2b) · DRCR centre-thickness thresholds: Cirrus F290 / M305, Spectralis F305 / M320 µm",
   reviewed: "2026-12-01", nextReview: "2027-06-01", owner: "named clinical lead for the service (to be assigned before deployment)" };
+// where each guideline rule comes from (checked 2026-12-17): the ICO paper with Tables 2a/2b, the ICO guideline page,
+// and the DRCR.net Protocol AC registration, whose eligibility criteria state the device- and sex-specific thresholds
+const SRC = {
+  ico: { url: "https://doi.org/10.1016/j.ophtha.2018.04.007", label: "Wong TY et al. ICO Guidelines on Diabetic Eye Care. Ophthalmology 2018" },
+  icoPage: { url: "https://icoph.org/eye-care-delivery/diabetic-eye-care/", label: "ICO Guidelines for Diabetic Eye Care (icoph.org)" },
+  drcr: { url: "https://clinicaltrials.gov/study/NCT03321513", label: "DRCR Retina Network, Protocol AC eligibility criteria (NCT03321513)" }
+};
+const srcFor = tag => /^ICO/.test(tag) ? SRC.ico : /^DRCR/.test(tag) && !/not run/.test(tag) ? SRC.drcr : null;
+const srcLink = s => `<a class="srclink" href="${s.url}" target="_blank" rel="noopener" title="${esc(s.label)}">Source ↗</a>`;
 // override reason taxonomy (OV8, system fault, is a separate incident report, not an override)
 const OV = [["OV1", "Image quality / ungradable"], ["OV2", "Grading disagreement"], ["OV3", "OCT unreliable or absent"], ["OV4", "Clinical context not captured"], ["OV5", "Guideline doesn't fit"], ["OV6", "Capacity or access"], ["OV7", "Precautionary"], ["OV9", "Other (note required)"]];
 // photo quality thresholds (prototype values, to be validated against expert-labelled images)
@@ -697,28 +744,28 @@ function propose(v, series, grade, ncidme, setting, opts = {}) {
   const tbl = setting === "high" ? "Table 2a" : "Table 2b";
   // fail-safe: no proposal on an ungradable photo
   if (v.iqa && v.iqa.gradable === false || grade === "ungradable") {
-    rows.push({ input: "Photo quality", sub: v.iqa?.gradable === false ? "operator quality check" : "your grade", value: v.iqa?.gradable === false ? `Failed ×${v.iqa.retakes || MAX_RETAKES}` : "Ungradable", tag: ["", "ICO 2017 · ungradable → refer"], rule: "An image that cannot be graded is treated as a referral.", effect: "No plan proposed. You set the decision below.", info: true, decides: true });
-    if (v.visionLoss) rows.push({ input: "Sudden vision loss", sub: "reported at intake", value: "Yes", tag: ["", "Service protocol"], rule: "Same-day referral with an escort.", effect: "Refer today.", info: true });
+    rows.push({ rk: "quality", input: "Photo quality", sub: v.iqa?.gradable === false ? "operator quality check" : "your grade", value: v.iqa?.gradable === false ? `Failed ×${v.iqa.retakes || MAX_RETAKES}` : "Ungradable", tag: ["", "ICO 2017 · ungradable → refer"], rule: "An image that cannot be graded is treated as a referral.", effect: "No plan proposed. You set the decision below.", info: true, decides: true });
+    if (v.visionLoss) rows.push({ rk: "vision_loss", input: "Sudden vision loss", sub: "reported at intake", value: "Yes", tag: ["", "Service protocol"], rule: "Same-day referral with an escort.", effect: "Refer today.", info: true });
     return { state: "none", rows, ready: false, abstain: true };
   }
   if (!grade) return { state: "pending", rows, ready: false };
   const act = (r) => { rows.push(r); return r; };
-  if (v.visionLoss) act({ input: "Sudden vision loss", sub: "reported at intake", value: "Yes", tag: ["", "Service protocol"], rule: "Same-day referral with an escort.", d: 0, ref: true, refD: 0 });
-  { const [d, txt, ref] = T[grade]; act({ input: "Photo grade", sub: opts.committedAt ? "yours, committed " + new Date(opts.committedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "yours", value: GRADES[grade], tag: ["", "ICO 2017 · " + tbl], rule: `${GRADES[grade]} → re-examine in ${txt}${ref ? " and refer" : ", no referral"} (${settingTxt}).`, d, ref, refD: ref ? d : null }); }
+  if (v.visionLoss) act({ rk: "vision_loss", input: "Sudden vision loss", sub: "reported at intake", value: "Yes", tag: ["", "Service protocol"], rule: "Same-day referral with an escort.", d: 0, ref: true, refD: 0 });
+  { const [d, txt, ref] = T[grade]; act({ rk: "grade", input: "Photo grade", sub: opts.committedAt ? "yours, committed " + new Date(opts.committedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "yours", value: GRADES[grade], tag: ["", "ICO 2017 · " + tbl], rule: `${GRADES[grade]} → re-examine in ${txt}${ref ? " and refer" : ", no referral"} (${settingTxt}).`, d, ref, refD: ref ? d : null }); }
   let cidme = false, th = null, tr = null, partial = false;
   if (v.oct) {
     const sx = v.sex === "M" ? "M" : "F", dev = DEV_NAME[v.oct.device];
     th = DME_T[v.oct.device][sx]; cidme = v.oct.cst >= th; tr = trend(series, th);
-    const base = { input: "Centre thickness", sub: "OCT, imported" + (v.oct.simulated ? " (simulated)" : ""), value: v.oct.cst + " µm", tag: ["", "DRCR · " + dev.split(" ")[1] + " scale"], rule: `≥ ${th} µm (${dev}, ${sx === "M" ? "male" : "female"}) → centre-involved macular oedema.` };
+    const base = { rk: "cst", input: "Centre thickness", sub: "OCT, imported" + (v.oct.simulated ? " (simulated)" : ""), value: v.oct.cst + " µm", tag: ["", "DRCR · " + dev.split(" ")[1] + " scale"], rule: `≥ ${th} µm (${dev}, ${sx === "M" ? "male" : "female"}) → centre-involved macular oedema.` };
     if (cidme) { const [d] = T.cidme; act({ ...base, d, ref: true, refD: d }); }
     else rows.push({ ...base, info: true, effect: "Below the threshold: no centre-involved oedema." });
   } else {
     partial = true;
-    rows.push({ input: "Centre thickness", sub: "OCT", value: "Not captured", tag: ["none", "DRCR · not run"], rule: "No OCT this visit, so the centre-involved oedema rule cannot run.", effect: "Macular oedema not assessed. No oedema decision is made.", info: true });
+    rows.push({ rk: "cst", input: "Centre thickness", sub: "OCT", value: "Not captured", tag: ["none", "DRCR · not run"], rule: "No OCT this visit, so the centre-involved oedema rule cannot run.", effect: "Macular oedema not assessed. No oedema decision is made.", info: true });
   }
-  if (ncidme && !cidme) { const [d, txt, ref] = T.ncidme; act({ input: "Oedema outside the centre", sub: "seen on the photo", value: "Yes", tag: ["", "ICO 2017 · " + tbl], rule: `Non-centre-involved oedema → re-examine in ${txt}${ref ? " and refer" : " (refer if laser is available)"}.`, d, ref, refD: ref ? d : null }); }
-  if (tr) rows.push({ input: "Twin trend", sub: "since the last scan, " + fmtDays((tr.last.at - tr.prev.at) / DAY), value: `${tr.delta >= 0 ? "+" : "−"}${Math.abs(tr.delta)} µm (${tr.deltaPct >= 0 ? "+" : ""}${tr.deltaPct.toFixed(1)}%)`, tag: ["twin", "Twin trend · not validated"], rule: "Prototype rule (≥ 10% change counts as meaningful). Not validated and non-inferential: it describes, it doesn't predict." + (tr.crossDays != null ? ` At this rate the threshold would be reached in about ${fmtDays(tr.crossDays)}.` : ""), effect: "Context only. Not used by the rules.", info: true, muted: true });
-  if (opts.ai) rows.push({ input: "AI assessment", sub: "simulated model", value: opts.ai.abstain ? `Abstained · ${opts.ai.conf.toFixed(2)}` : `${opts.ai.referable ? "Referable" : "Not referable"} · ${opts.ai.conf.toFixed(2)}`, tag: ["ai", "AI model · advisory"], rule: opts.ai.abstain ? `Confidence below the ${AI_FLOOR.toFixed(2)} floor, so no AI grade is shown.` : "Shown after you commit a grade in study mode. Compare with your grade in the AI card.", effect: "Advisory only. Not used by the rules.", info: true, muted: true });
+  if (ncidme && !cidme) { const [d, txt, ref] = T.ncidme; act({ rk: "ncidme", input: "Oedema outside the centre", sub: "seen on the photo", value: "Yes", tag: ["", "ICO 2017 · " + tbl], rule: `Non-centre-involved oedema → re-examine in ${txt}${ref ? " and refer" : " (refer if laser is available)"}.`, d, ref, refD: ref ? d : null }); }
+  if (tr) rows.push({ rk: "trend", input: "Twin trend", sub: "since the last scan, " + fmtDays((tr.last.at - tr.prev.at) / DAY), value: `${tr.delta >= 0 ? "+" : "−"}${Math.abs(tr.delta)} µm (${tr.deltaPct >= 0 ? "+" : ""}${tr.deltaPct.toFixed(1)}%)`, tag: ["twin", "Twin trend · not validated"], rule: "Prototype rule (≥ 10% change counts as meaningful). Not validated and non-inferential: it describes, it doesn't predict." + (tr.crossDays != null ? ` At this rate the threshold would be reached in about ${fmtDays(tr.crossDays)}.` : ""), effect: "Context only. Not used by the rules.", info: true, muted: true });
+  if (opts.ai) rows.push({ rk: "ai", input: "AI assessment", sub: "simulated model", value: opts.ai.abstain ? `Abstained · ${opts.ai.conf.toFixed(2)}` : `${opts.ai.referable ? "Referable" : "Not referable"} · ${opts.ai.conf.toFixed(2)}`, tag: ["ai", "AI model · advisory"], rule: opts.ai.abstain ? `Confidence below the ${AI_FLOOR.toFixed(2)} floor, so no AI grade is shown.` : "Shown after you commit a grade in study mode. Compare with your grade in the AI card.", effect: "Advisory only. Not used by the rules.", info: true, muted: true });
   const acts = rows.filter(r => !r.info);
   const dueDays = Math.min(...acts.map(r => r.d)), refs = acts.filter(r => r.ref), refer = refs.length > 0, referDays = refer ? Math.min(...refs.map(r => r.refD)) : null;
   // the deciding rule: the most urgent referral, otherwise the shortest interval
@@ -913,7 +960,9 @@ const S = { role: "operator", photo: null, iris: { cx: .5, cy: .5, r: .19 }, isS
   intake: { sex: "F", diabetes: "no", visionLoss: "no", eye: "OD" }, visits: [], twins: [], events: [], selected: null, viewing: null, ptCode: null, ptUnsub: null,
   oct: null, prevOct: null, octSim: false, octAt: null, macView: "thickness", formFor: null, modeFor: null, prop: null, ovTouched: false,
   mode: "study", caseStart: {}, ov: { codes: [], understood: null, confidence: null }, stConf: "fairly",
-  offline: false, outbox: [], ptTries: {} };
+  offline: false, outbox: [], ptTries: {}, photoNo: 0, seen: {} };
+// one flag per case and event kind, so "first shown" events are logged once (S.seen["HR-XXXXX|twin"])
+const once = (code, kind) => { const k = code + "|" + kind; if (S.seen[k]) return false; S.seen[k] = true; return true; };
 let viewers = {};
 const ensureViewer = (k, host) => viewers[k] || (viewers[k] = makeViewer($(host)));
 function setStageMode(k, m) {
@@ -923,10 +972,37 @@ function setStageMode(k, m) {
 }
 const hhmm = ms => new Date(ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 const mmss = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
+// today's date as YYYY-MM-DD in local time (the value format of <input type="date">)
+const todayISO = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+const DOB_AGE = [10, 110];
+// returns a short message, or null if the date of birth is fine; the patient login only checks for a future date
+function dobProblem(dob, { ageRange = true } = {}) {
+  if (!dob) return ageRange ? "Add the date of birth. The patient needs it to open their result." : "Add your date of birth.";
+  if (dob > todayISO()) return "Check the date of birth: it can't be in the future";
+  if (ageRange) { const a = ageFrom(dob); if (a == null || a < DOB_AGE[0] || a > DOB_AGE[1]) return `Check the date of birth: age must be between ${DOB_AGE[0]} and ${DOB_AGE[1]}`; }
+  return null;
+}
+function showDobError(id, msg) {
+  const inp = $(id), err = $(id + "-err");
+  err.textContent = msg || ""; err.hidden = !msg;
+  if (msg) inp.setAttribute("aria-invalid", "true"); else inp.removeAttribute("aria-invalid");
+}
 const ageFrom = dob => { if (!dob) return null; const b = new Date(dob + "T00:00:00"), n = new Date(); let a = n.getFullYear() - b.getFullYear(); if (n < new Date(n.getFullYear(), b.getMonth(), b.getDate())) a--; return a >= 0 && a < 130 ? a : null; };
-async function logEvent(type, code, text) {
-  const at = Date.now(), id = at.toString(36) + Math.random().toString(36).slice(2, 6);
-  try { await Data.set("events", id, { id, at, type, code: code || null, text: String(text).slice(0, 240) }); } catch {}
+/* ---------------- research event log: one structured, append-only logger ----------------
+   Every entry has the same envelope (see docs/data-dictionary.md). Payloads are small and never hold free text about the patient. */
+const rid = (n = 10) => { const a = new Uint8Array(n); crypto.getRandomValues(a); return [...a].map(b => (b % 36).toString(36)).join(""); };
+const SESSION = rid(10);
+let SEQ = 0;
+// study run state (set from ?study=…&rater=…); arm is per case
+const Study = { on: false, rater: null, cases: [], order: [], arms: {}, idx: -1, file: null, done: false };
+const armOf = caseId => Study.on && caseId ? Study.arms[caseId] || null : null;
+const armId = a => a ? `${a.twin}.${a.proposal}.${a.ai}` : null;
+const caseOf = code => Study.on ? Study.cases.find(c => c.visit.code === code) || null : null;
+function track(type, payload = {}, { code = null, role = S.role } = {}) {
+  const at = Date.now(), seq = ++SEQ, cs = caseOf(code);
+  const e = { id: SESSION + "-" + String(seq).padStart(5, "0"), seq, at, session: SESSION, role, rater: Study.rater, mode: S.mode,
+    arm: armId(armOf(cs?.id)), caseId: cs?.id || null, code: code || null, type, payload };
+  return Data.append("events", e.id, e).catch(err => console.warn("event not stored", type, err?.code || err));
 }
 
 /* demo OCT simulator: continues from the patient's previous scan when there is one */
@@ -958,7 +1034,7 @@ function setRole(r) {
   document.querySelectorAll(".roles button").forEach(b => b.setAttribute("aria-pressed", b.dataset.role === r));
   ["operator", "doctor", "patient"].forEach(x => $("view-" + x).hidden = x !== r);
   $("modesw").hidden = r !== "doctor";
-  store.set("eyetwin.role", r);
+  if (!Study.on) store.set("eyetwin.role", r);
   if (location.hash.slice(1) !== r) history.replaceState(null, "", "#" + r);
   if (typeof THREE === "undefined") return;
   if (r === "operator") ensureViewer("op", "op-stage");
@@ -979,10 +1055,27 @@ function renderSync() {
   el.classList.toggle("live", !off && Data.live); el.classList.toggle("offline", off);
   $("sync-text").textContent = off ? `Offline · ${S.outbox.length} visit${S.outbox.length === 1 ? "" : "s"} queued` : Data.live ? "Live sync · all devices" : "This device only";
 }
+/* the offline queue lives in IndexedDB, so visits saved without signal survive a reload and send when the page is back online */
+const OutboxDB = {
+  db: null,
+  open() { return this.db || (this.db = new Promise((res, rej) => { const r = indexedDB.open("eyetwin-outbox", 1); r.onupgradeneeded = () => r.result.createObjectStore("jobs", { keyPath: "code" }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); })); },
+  async tx(mode, fn) { const db = await this.open(); return new Promise((res, rej) => { const t = db.transaction("jobs", mode), req = fn(t.objectStore("jobs")); t.oncomplete = () => res(req.result); t.onerror = () => rej(t.error); }); },
+  put(job) { return this.tx("readwrite", s => s.put(job)).catch(e => console.warn("outbox not persisted", e)); },
+  del(code) { return this.tx("readwrite", s => s.delete(code)).catch(() => {}); },
+  all() { return this.tx("readonly", s => s.getAll()).catch(() => []); }
+};
+let flushing = false;
 async function flushOutbox() {
-  if (S.offline || !navigator.onLine) return;
-  while (S.outbox.length) { const job = S.outbox[0]; try { await job.run(); S.outbox.shift(); } catch { break; } }
-  renderSync();
+  if (flushing || Study.on || S.offline || !navigator.onLine) return;
+  flushing = true;
+  try {
+    while (S.outbox.length) {
+      const job = S.outbox[0];
+      try { await storeVisit(job.doc, job.blobs || {}); } catch { break; }
+      S.outbox.shift(); await OutboxDB.del(job.code);
+      track("visit.synced", { queuedMs: Date.now() - job.queuedAt }, { code: job.code, role: "operator" });
+    }
+  } finally { flushing = false; renderSync(); }
 }
 $("sync").onclick = () => { S.offline = !S.offline; renderSync(); toast(S.offline ? "Demo: signal lost. New visits are saved here and queued." : "Signal back. Queued visits are sending."); flushOutbox(); };
 window.addEventListener("online", () => { renderSync(); flushOutbox(); });
@@ -1005,8 +1098,9 @@ function refreshTwin() {
   clearTimeout(twinTimer);
   twinTimer = setTimeout(() => { const v = ensureViewer("op", "op-stage"); v.setIris(irisCrop(S.photo, S.iris)); renderIQA(); }, 60);
 }
-function setPhoto(canvas, iris, isSample) {
+function setPhoto(canvas, iris, isSample, log = true) {
   S.photo = canvas; S.iris = { ...iris }; S.isSample = isSample; S.ai = null; S.photoId++;
+  if (log) { S.photoNo++; track("capture.photo", { photoNo: S.photoNo, source: isSample ? "sample" : "upload" }, { role: "operator" }); }
   $("cap-r").value = S.iris.r; $("cap-tag").textContent = isSample ? "Sample eye loaded — take a photo to replace it" : "Your photo";
   $("ai-out").hidden = true; $("ai-state").textContent = "";
   refreshTwin();
@@ -1014,8 +1108,12 @@ function setPhoto(canvas, iris, isSample) {
 function renderIQA() {
   const q = quality(S.photo, S.iris); S.q = q;
   // a photo that fails on its first check counts as one failed attempt; moving the ring re-checks without counting
-  if (!q.gradable && S.countedFor !== S.photoId) { S.countedFor = S.photoId; S.fails = Math.min(MAX_RETAKES, S.fails + 1); }
-  if (q.gradable && S.countedFor !== S.photoId) S.countedFor = S.photoId;
+  if (S.countedFor !== S.photoId) {
+    // the verdict on each new photo is logged once; retakeNo 0 is the first photo, 1 the first retake
+    if (S.photoNo) track("quality.verdict", { gradable: q.gradable, failed: q.checks.filter(c => !c.pass).map(c => c.k), retakeNo: S.photoNo - 1 }, { role: "operator" });
+    S.countedFor = S.photoId;
+    if (!q.gradable) S.fails = Math.min(MAX_RETAKES, S.fails + 1);
+  }
   $("iqa").innerHTML = q.checks.map(c => `<div class="qc ${c.pass ? "" : "fail"}"><span class="ic">${c.pass ? "✓" : "✕"}</span><b>${c.name}</b><span class="res">${c.pass ? "PASS" : "FAIL"}</span><small>${esc(c.detail)}${c.pass ? "" : ". " + esc(c.fix)}</small></div>`).join("");
   const abstain = !q.gradable && S.fails >= MAX_RETAKES;
   $("iqa-state").innerHTML = q.gradable
@@ -1074,7 +1172,7 @@ document.querySelectorAll("#op-intake .seg").forEach(seg => seg.addEventListener
 }));
 $("op-intake").addEventListener("submit", e => e.preventDefault());
 const renderAge = () => { const a = ageFrom($("op-dob").value); $("op-age").textContent = a != null ? `Age ${a}. The patient opens their result with the visit code and this date of birth.` : "The patient opens their result with the visit code and this date of birth."; };
-$("op-dob").addEventListener("input", renderAge);
+$("op-dob").addEventListener("input", () => { renderAge(); const v = $("op-dob").value; showDobError("op-dob", v ? dobProblem(v) : null); });
 
 /* returning patient: the new visit extends the same eye twin */
 function checkReturning() {
@@ -1130,9 +1228,9 @@ function renderRecall() {
 $("recall").addEventListener("click", e => {
   const b = e.target.closest("button[data-tid]"); if (!b) return;
   const t = S.twins.find(x => x.id === b.dataset.tid); if (!t) return;
-  $("op-name").value = t.patientName; $("op-dob").value = t.dob || ""; renderAge();
+  $("op-name").value = t.patientName; $("op-dob").value = t.dob || ""; renderAge(); showDobError("op-dob", null);
   setIntake("sex", t.sex || "F"); setIntake("diabetes", t.diabetes ? "yes" : "no"); setIntake("visionLoss", "no"); setIntake("eye", t.eye || "OD");
-  $("op-sent").hidden = true; $("op-send").hidden = false; S.fails = 0; S.countedFor = -1; renderIQA();
+  $("op-sent").hidden = true; $("op-send").hidden = false; S.fails = 0; S.countedFor = -1; S.photoNo = 0; renderIQA();
   importOct();
   $("op-intake").scrollIntoView({ behavior: "smooth", block: "start" });
   toast("Intake filled for " + t.patientName + ". Capture the eye; the OCT imports with it.");
@@ -1150,12 +1248,12 @@ async function storeVisit(doc, blobs) {
   twin.history = [...(twin.history || []), { code: doc.code, at: doc.createdAt, oct: doc.oct }].slice(-40);
   Object.assign(twin, { patientName: doc.patientName, dob: doc.dob, age: doc.age, sex: doc.sex, diabetes: doc.diabetes, state: "awaiting-review", latestCode: doc.code, updatedAt: Date.now(), sample: !!doc.sample });
   await Data.set("twins", tid, twin);
-  if (doc.iqa.retakes) await logEvent(doc.iqa.gradable ? "retake" : "abstained", doc.code, doc.iqa.gradable ? `${doc.iqa.retakes} failed photo${doc.iqa.retakes === 1 ? "" : "s"} before a gradable one` : `Ungradable after ${doc.iqa.retakes} photos (${doc.iqa.failed.join(", ").toLowerCase()}). No plan proposed`);
 }
 $("op-send").onclick = async () => {
   const name = $("op-name").value.trim(), dob = $("op-dob").value;
   if (!name) { $("op-name").focus(); toast("Add the patient's name or ID first."); return; }
-  if (!dob || ageFrom(dob) == null) { $("op-dob").focus(); toast("Add the patient's date of birth. They need it to open their result."); return; }
+  const dobErr = dobProblem(dob);
+  if (dobErr) { showDobError("op-dob", dobErr); $("op-dob").focus(); return; }
   const q = S.q || quality(S.photo, S.iris);
   if (!q.gradable && S.fails < MAX_RETAKES) { toast("Retake the photo first: it didn't pass the quality check."); return; }
   const btn = $("op-send"); btn.disabled = true;
@@ -1173,7 +1271,10 @@ $("op-send").onclick = async () => {
     if (S.fundus) doc.fundusData = await dataURL(fit(S.fundus, 448), .8);
     const blobs = { photo: S.isSample ? null : await toBlob(fit(S.photo, 1600), "image/jpeg", .88), fundus: S.fundus ? await toBlob(fit(S.fundus, 1400), "image/jpeg", .88) : null };
     const off = S.offline || !navigator.onLine;
-    if (off) S.outbox.push({ code, run: () => storeVisit(doc, blobs) }); else await storeVisit(doc, blobs);
+    if (off) { const job = { code, doc, blobs, queuedAt: Date.now() }; S.outbox.push(job); await OutboxDB.put(job); }
+    else await storeVisit(doc, blobs);
+    track("visit.saved", { offline: off, ungradable: !q.gradable }, { code, role: "operator" });
+    if (!off) track("visit.synced", { queuedMs: 0 }, { code, role: "operator" });
     $("op-code").textContent = code; $("op-sent").hidden = false; btn.hidden = true; $("op-blocked").hidden = true;
     $("op-sent-msg").textContent = off ? `Saved on this device and queued. It syncs automatically when the van has signal (${S.outbox.length} visit${S.outbox.length === 1 ? "" : "s"} waiting).` : !q.gradable ? "Sent as ungradable: the specialist reviews it without a proposed plan." : "Sent to the specialist queue.";
     renderSync();
@@ -1184,8 +1285,8 @@ $("op-send").onclick = async () => {
 };
 $("op-copy").onclick = async () => { const t = $("op-code").textContent; try { await navigator.clipboard.writeText(t); toast("Code copied."); } catch { const r = document.createRange(); r.selectNodeContents($("op-code")); getSelection().removeAllRanges(); getSelection().addRange(r); toast("Code selected — copy it from here."); } };
 $("op-next").onclick = () => {
-  $("op-sent").hidden = true; $("op-send").hidden = false; $("op-name").value = ""; $("op-dob").value = ""; renderAge();
-  S.prevOct = null; S.fails = 0; S.countedFor = -1;
+  $("op-sent").hidden = true; $("op-send").hidden = false; $("op-name").value = ""; $("op-dob").value = ""; renderAge(); showDobError("op-dob", null);
+  S.prevOct = null; S.fails = 0; S.countedFor = -1; S.photoNo = 0;
   Object.entries({ sex: "F", diabetes: "no", visionLoss: "no", eye: "OD" }).forEach(([k, v]) => setIntake(k, v));
   S.fundus = null; $("fundus-state").textContent = "Simulated retina photo";
   importOct();
@@ -1218,7 +1319,11 @@ $("ai-check").onclick = async () => {
 const lvlText = { green: "Green", amber: "Amber", red: "Red" };
 const isAbstained = v => !!(v && v.iqa && v.iqa.gradable === false);
 // study mode hides the twin, OCT values and the AI until the specialist commits a grade (grade first, then reveal)
-const gated = v => S.mode === "study" && !!v && v.status !== "reviewed" && !v.studyGrade;
+// in a study run the case's arm decides: twin blind|revealed, proposal minimal|detailed, ai on|off
+const caseArm = v => armOf(caseOf(v?.code)?.id);
+const gated = v => S.mode === "study" && !!v && v.status !== "reviewed" && !v.studyGrade && (caseArm(v)?.twin || "blind") === "blind";
+const aiOn = v => (caseArm(v)?.ai || "on") === "on";
+const whyOn = v => (caseArm(v)?.proposal || "detailed") === "detailed";
 const OV_DAYS = [0, 14, 21, 30, 60, 91, 183, 365, 730], OV_REF = [0, 14, 21, 30, 60, 91, 183];
 $("dr-grade").innerHTML = gradeOptions("Choose a grade…"); $("st-grade").innerHTML = gradeOptions("Choose a grade…");
 $("ov-days").innerHTML = OV_DAYS.map(d => `<option value="${d}">${d === 0 ? "Today" : fmtDays(d)}</option>`).join("");
@@ -1227,7 +1332,8 @@ $("ov-chips").innerHTML = OV.map(([c, l]) => `<button type="button" class="chip"
 const closest = (list, v) => list.reduce((a, b) => Math.abs(b - v) < Math.abs(a - v) ? b : a);
 
 function setMode(m) {
-  S.mode = m; store.set("eyetwin.mode", m);
+  const from = S.mode; S.mode = m; store.set("eyetwin.mode", m);
+  if (from !== m) track("mode.changed", { from, to: m }, { role: "doctor" });
   $("mode-seg").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === m));
   renderQueue(); if (S.selected) selectVisit(S.selected);
 }
@@ -1306,11 +1412,16 @@ $("dr-macmode").addEventListener("click", e => {
 /* AI assessment card (simulated, advisory) */
 function renderAI(cur) {
   const el = $("dr-ai"), ai = cur.aiSim;
-  if (gated(cur) || isAbstained(cur)) { el.hidden = true; return; }
+  if (gated(cur) || isAbstained(cur) || !aiOn(cur)) { el.hidden = true; return; }
   el.hidden = false;
   const head = `<div class="row" style="justify-content:space-between"><h2>AI assessment</h2><span class="src ai">AI model · advisory</span></div>`;
   if (!ai) { el.innerHTML = head + '<p class="hint">No AI output for this visit.</p>'; return; }
   const g = $("dr-grade").value, cl = g && g !== "ungradable" ? REFERABLE(g) || $("dr-ncidme").checked : null, yours = cur.studyGrade ? "committed grade" : "grade";
+  if (cur.status !== "reviewed" && S.committing !== cur.code && once(cur.code, "ai")) {
+    // agreement is judged against the grade the specialist had when the AI first appeared (the committed grade in a blind case)
+    const sg = cur.studyGrade, ref = sg ? (sg.grade === "ungradable" ? null : REFERABLE(sg.grade) || !!sg.ncidme) : cl;
+    track("ai.shown", { referable: ai.referable, conf: ai.conf, abstain: !!ai.abstain, agreesWithGrade: ai.abstain || ref == null ? null : ref === ai.referable }, { code: cur.code, role: "doctor" });
+  }
   const cmp = ai.abstain ? `<div class="banner">AI abstains: confidence ${ai.conf.toFixed(2)} is below the ${AI_FLOOR.toFixed(2)} floor, so it does not suggest a grade. The rules still run on your grade and the OCT.</div>`
     : cl == null ? "" : cl === ai.referable ? `<div class="banner ok">Agrees with your ${yours} (${GRADES[g]} → ${cl ? "referable" : "not referable"}).</div>`
     : `<div class="banner">Differs from your ${yours} (${GRADES[g]} → ${cl ? "referable" : "not referable"}). Look at the image again before you decide; the final call is yours.</div>`;
@@ -1353,16 +1464,16 @@ const cap1 = s => s.charAt(0).toUpperCase() + s.slice(1);
 function whyTable(p) {
   const rows = p.rows.map(r => {
     const eff = r.decides && !r.info ? `<span class="src decides">Sets the plan</span><br><b>${cap1(actionText(r))}.</b>` : esc(r.effect || "");
-    return `<tr class="${r.decides ? "decides" : ""} ${r.muted ? "muted" : ""}"><td><b>${esc(r.input)}</b><small>${esc(r.sub || "")}</small></td><td class="v">${esc(r.value)}</td><td><span class="src ${r.tag[0]}">${esc(r.tag[1])}</span><br>${esc(r.rule)}</td><td>${eff}</td></tr>`;
+    return `<tr class="${r.decides ? "decides" : ""} ${r.muted ? "muted" : ""}"><td><b>${esc(r.input)}</b><small>${esc(r.sub || "")}</small></td><td class="v">${esc(r.value)}</td><td><span class="src ${r.tag[0]}">${esc(r.tag[1])}</span>${srcFor(r.tag[1]) ? " " + srcLink(srcFor(r.tag[1])) : ""}<br>${esc(r.rule)}</td><td>${eff}</td></tr>`;
   }).join("");
   return `<div class="why-wrap"><table class="why"><caption>Why this decision<span>Each input, the rule it met, and what it did to the plan</span></caption><thead><tr><th>Input</th><th>Value</th><th>Rule and threshold</th><th>Effect on the plan</th></tr></thead><tbody>${rows}</tbody></table>
-    <div class="rules"><span class="ovl">Rules in force</span><span class="mono">Eye Twin rule set v${RULESET.version} · ${esc(RULESET.sources)}</span><span>Reviewed ${fmtDate(new Date(RULESET.reviewed).getTime())} · next review ${fmtDate(new Date(RULESET.nextReview).getTime())}, or sooner if ICO publishes an update · Owner: ${esc(RULESET.owner)}</span></div></div>`;
+    <div class="rules"><span class="ovl">Rules in force</span><span class="mono">Eye Twin rule set v${RULESET.version} · ${esc(RULESET.sources)}</span><span>Sources: ${[SRC.ico, SRC.icoPage, SRC.drcr].map(s => `<a class="srclink" href="${s.url}" target="_blank" rel="noopener">${esc(s.label)}</a>`).join(" · ")}</span><span>Reviewed ${fmtDate(new Date(RULESET.reviewed).getTime())} · next review ${fmtDate(new Date(RULESET.nextReview).getTime())}, or sooner if ICO publishes an update · Owner: ${esc(RULESET.owner)}</span></div></div>`;
 }
 function renderProposal() {
   const cur = S.visits.find(x => x.code === S.selected); if (!cur || gated(cur)) return;
   const hist = histFor(cur), series = cur.oct ? seriesFor(hist, cur.code, cur.oct.device) : [];
   const g = $("dr-grade").value;
-  const p = propose(cur, series, g, $("dr-ncidme").checked, $("dr-setting").value, { ai: cur.aiSim, committedAt: S.mode === "study" ? cur.studyGrade?.at : null });
+  const p = propose(cur, series, g, $("dr-ncidme").checked, $("dr-setting").value, { ai: aiOn(cur) ? cur.aiSim : null, committedAt: S.mode === "study" ? cur.studyGrade?.at : null });
   S.prop = p;
   let head = "";
   if (p.state === "none") head = `<div class="decision-head"><b>Cannot propose · refer for human review</b></div><div class="row"><span>${isAbstained(cur) ? `The photo failed the quality check ${cur.iqa.retakes || MAX_RETAKES} times` : "You marked the photo ungradable"}. The system declines to advise on bad data. Set the decision below.</span><span class="pill red">Abstained</span></div>`;
@@ -1373,14 +1484,23 @@ function renderProposal() {
       <div class="row"><span><b>Triage: ${p.refer ? "refer" : "re-screen"}</b> · ${cur.status === "reviewed" ? "approved earlier; changes update the patient's result" : "proposed by the rules, waiting for your approval"}</span><span class="pill ${lvl}">${pillLabel(p)}</span></div>`
       + (p.state === "partial" ? '<div class="banner">Partial proposal · macular oedema not assessed (no OCT this visit). The interval comes from the photo grade only. If the photo shows exudates near the centre, refer.</div>' : "");
   }
-  $("dr-proposal").innerHTML = head + (p.rows.length ? whyTable(p) : "");
+  $("dr-proposal").innerHTML = head + (p.rows.length && whyOn(cur) ? whyTable(p) : "");
+  renderAI(cur);
+  if (cur.status !== "reviewed" && S.committing !== cur.code && p.state !== "pending") {
+    // logged when a proposal first appears, and again whenever the proposed plan changes (e.g. a different grade)
+    const dec = p.rows.find(r => r.decides), key = [p.state, p.dueDays, p.refer, p.referDays, dec?.rk].join("|");
+    if (S.seen[cur.code + "|prop"] !== key) {
+      S.seen[cur.code + "|prop"] = key;
+      track("proposal.shown", { state: p.state, dueDays: p.ready ? p.dueDays : null, refer: p.ready ? p.refer : null, referDays: p.ready ? p.referDays : null, decidingRule: dec?.rk || null }, { code: cur.code, role: "doctor" });
+    }
+  }
   if (!S.ovTouched) {
     if (p.ready) { $("ov-days").value = String(closest(OV_DAYS, p.dueDays)); $("ov-refer").value = p.refer ? String(closest(OV_REF, p.referDays)) : "no"; }
     if (p.abstain) { $("ov-days").value = "30"; $("ov-refer").value = "30"; if (!S.ov.codes.length) S.ov.codes = ["OV1"]; $("dr-override").open = true; }
   }
   $("ov-summary").textContent = p.abstain ? "Set the decision (no plan was proposed)" : "Change the proposed plan";
   $("dr-send").disabled = !(p.ready || p.abstain);
-  renderOv(); renderAI(cur);
+  renderOv();
   if (S.viewing === S.selected) renderTwin(cur);
 }
 ["dr-grade", "dr-setting", "dr-ncidme"].forEach(id => $(id).addEventListener("change", () => { if (id === "dr-setting") store.set("eyetwin.setting", $(id).value); renderProposal(); }));
@@ -1391,9 +1511,12 @@ $("st-conf").addEventListener("click", e => { const b = e.target.closest(".chip"
 $("st-commit").onclick = async () => {
   const cur = S.visits.find(x => x.code === S.selected), g = $("st-grade").value; if (!cur || !g) return;
   const sg = { grade: g, ncidme: $("st-ncidme").checked, conf: S.stConf, at: Date.now(), openedAt: S.caseStart[cur.code] || Date.now() };
-  $("st-commit").disabled = true;
+  $("st-commit").disabled = true; S.committing = cur.code;
   try { await Data.patch("visits", cur.code, { studyGrade: sg }); cur.studyGrade = sg; }
-  catch (e) { toast("Couldn't commit the grade (" + (e?.code || "error") + ")."); $("st-commit").disabled = false; return; }
+  catch (e) { S.committing = null; toast("Couldn't commit the grade (" + (e?.code || "error") + ")."); $("st-commit").disabled = false; return; }
+  track("grade.committed", { grade: sg.grade, ncidme: sg.ncidme, confidence: sg.conf, msSinceOpen: sg.at - sg.openedAt }, { code: cur.code, role: "doctor" });
+  if (once(cur.code, "twin")) track("twin.revealed", { msSinceOpen: Date.now() - sg.openedAt }, { code: cur.code, role: "doctor" });
+  S.committing = null; // in-memory writes re-render the case at once, so AI and proposal logging waits until both events are in
   S.formFor = null; selectVisit(cur.code); window.scrollTo({ top: 0, behavior: "smooth" });
   toast("Grade committed and locked. The twin, OCT and AI assessment are now visible.");
 };
@@ -1402,7 +1525,7 @@ function bannerInfo(cur) {
   const t = "Time on case " + mmss((Date.now() - (S.caseStart[cur.code] || Date.now())) / 1000);
   if (cur.status === "reviewed") return [`Reviewed · decision approved ${cur.plan?.approvedAt ? hhmm(cur.plan.approvedAt) : ""}${cur.plan?.mode ? " in " + cur.plan.mode + " mode" : ""}`, cur.plan?.timeOnCaseSec != null ? "Time on case " + mmss(cur.plan.timeOnCaseSec) : ""];
   if (S.mode === "clinical") return ["Clinical mode · one screen, plan pre-filled · photo, twin, OCT and AI visible together", t];
-  if (!cur.studyGrade) return ["Study mode · grade first. Grade the photo before the twin, OCT measurements and AI assessment are revealed.", t];
+  if (!cur.studyGrade) return [gated(cur) ? "Study mode · grade first. Grade the photo before the twin, OCT measurements and AI assessment are revealed." : "Study case · everything is shown at once. Choose your grade in the triage decision below.", t];
   return [`Study mode · grade first · your grade: ${GRADES[cur.studyGrade.grade]}, ${CONF[cur.studyGrade.conf] || ""}`, `Committed ${hhmm(cur.studyGrade.at)} · locked · ${t.charAt(0).toLowerCase() + t.slice(1)}`];
 }
 setInterval(() => { if (S.role !== "doctor" || !S.selected) return; const cur = S.visits.find(x => x.code === S.selected); if (cur) $("dr-clock").textContent = bannerInfo(cur)[1]; }, 1000);
@@ -1413,8 +1536,10 @@ function selectVisit(code, viewingOld) {
   const v = S.visits.find(x => x.code === code); if (!v) return;
   if (!viewingOld) { S.selected = code; S.viewing = code; } else S.viewing = code;
   const cur = S.visits.find(x => x.code === S.selected);
-  if (!S.caseStart[cur.code]) S.caseStart[cur.code] = Date.now();
+  if (!S.caseStart[cur.code]) { S.caseStart[cur.code] = Date.now(); if (cur.status !== "reviewed") track("case.opened", {}, { code: cur.code, role: "doctor" }); }
   const gate = gated(cur), locked = S.mode === "study" && !!cur.studyGrade && cur.status !== "reviewed";
+  // the twin is visible from the start unless the case is grade-first (blind)
+  if (!gate && cur.status !== "reviewed" && !cur.studyGrade && once(cur.code, "twin")) track("twin.revealed", { msSinceOpen: Date.now() - S.caseStart[cur.code] }, { code: cur.code, role: "doctor" });
   // reset the form only when a different visit, mode or commit state is shown, never on a live update
   const formKey = cur.code + "|" + S.mode + "|" + (cur.studyGrade ? "c" : "") + "|" + cur.status;
   if (S.formFor !== formKey) {
@@ -1451,7 +1576,8 @@ function selectVisit(code, viewingOld) {
   const hist = histFor(cur).slice().reverse();
   $("dr-hist-wrap").hidden = gate || hist.length < 2;
   $("dr-hist").innerHTML = hist.map(h => { const hv = S.visits.find(x => x.code === h.code); return `<button type="button" data-code="${esc(h.code)}" aria-current="${h.code === S.viewing}">${hv ? `<img src="${hv.irisData}" alt="">` : ""}<span>${h.code === cur.code ? "This visit" : fmtDate(h.at)}${h.oct ? `<br>${h.oct.cst} µm` : ""}</span></button>`; }).join("");
-  $("dr-send").textContent = cur.status === "reviewed" ? "Update decision and result" : "Approve decision and send to patient";
+  $("dr-send").textContent = cur.status === "reviewed" ? "Update decision and result" : Study.on ? "Approve decision" : "Approve decision and send to patient";
+  $("dr-send").hidden = Study.on && cur.status === "reviewed"; // a study decision is final once approved
   $("dr-label").textContent = S.viewing === S.selected ? "3D EYE TWIN · " + v.code : "EARLIER VISIT · " + v.code;
   renderQueue();
   if (gate) { S.prop = null; renderAI(cur); drawPhoto(cur); return; }
@@ -1482,7 +1608,7 @@ $("dr-send").onclick = async () => {
   const base = p.abstain ? { cidme: false, state: "none", basis: basisOf(p), proposed: null } : planOf(p, {});
   const plan = { ...base, ...d, dueAt: now + d.dueDays * DAY, abstained: !!p.abstain, overridden: !!override && !p.abstain, override: p.abstain ? (override.codes.length ? override : null) : override, reason: override ? override.codes.join(", ") : "",
     ruleset: RULESET.version, setting: $("dr-setting").value, grade, ncidme: $("dr-ncidme").checked, mode: S.mode, studyGrade: cur.studyGrade || null,
-    ai: cur.aiSim ? { referable: cur.aiSim.referable, conf: cur.aiSim.conf, abstain: cur.aiSim.abstain } : null, timeOnCaseSec: Math.round((now - (S.caseStart[cur.code] || now)) / 1000), approvedAt: now };
+    ai: cur.aiSim ? { referable: cur.aiSim.referable, conf: cur.aiSim.conf, abstain: cur.aiSim.abstain, error: !!cur.aiSim.error, shown: aiOn(cur) } : null, timeOnCaseSec: Math.round((now - (S.caseStart[cur.code] || now)) / 1000), approvedAt: now };
   const level = levelOf(plan, cur);
   try {
     await Data.patch("visits", cur.code, { status: "reviewed", grade: { dr: grade || "ungradable", ncidme: plan.ncidme }, plan, triage: { level, note: $("dr-note").value.trim().slice(0, 600), at: now } });
@@ -1491,9 +1617,12 @@ $("dr-send").onclick = async () => {
     tw.history = histFor(cur).map(e => e.code === cur.code ? { ...e, dr: grade || "ungradable" } : e);
     Object.assign(tw, { plan, dueAt: plan.dueAt, state: "scheduled", lastReviewed: cur.code, updatedAt: now });
     await Data.set("twins", tid, tw);
-    if (plan.overridden) await logEvent("override", cur.code, `${override.primary} ${OV.find(o => o[0] === override.primary)[1]}${override.codes.length > 1 ? ` (+${override.codes.length - 1})` : ""}, ${override.direction} intensive (${override.from} → ${override.to})`);
-    if (grade === "ungradable" && cur.iqa?.gradable !== false) await logEvent("quality-miss", cur.code, "Quality check passed, specialist marked the photo ungradable");
-    if (cur.aiSim?.abstain) await logEvent("ai-abstain", cur.code, `AI below the confidence floor (${cur.aiSim.conf.toFixed(2)} < ${AI_FLOOR.toFixed(2)})`);
+    const ev = { code: cur.code, role: "doctor" };
+    if (plan.overridden) await track("override.made", { codes: override.codes, primary: override.primary, direction: override.direction, from: override.from, to: override.to,
+      understood: override.understood, confidence: override.confidence, hasNote: !!override.note }, ev);
+    if (grade === "ungradable" && cur.iqa?.gradable !== false) await track("quality.miss", {}, ev);
+    await track("decision.approved", { dueDays: plan.dueDays, refer: plan.refer, referDays: plan.referDays, overridden: plan.overridden, abstained: plan.abstained, timeOnCaseSec: plan.timeOnCaseSec }, ev);
+    if (Study.on) { studyCaseDone(cur.code); return; }
     toast(plan.refer ? "Decision approved: referral sent and the patient sees it now." : `Decision approved: re-screen ${d.dueDays ? "by " + fmtDate(plan.dueAt) : "today"}. It's on the van's recall list.`);
   } catch (e) { toast("Couldn't save the decision (" + (e?.code || "error") + ")."); }
   finally { btn.disabled = false; }
@@ -1501,16 +1630,36 @@ $("dr-send").onclick = async () => {
 
 /* incident report: separate from overrides */
 $("inc-open").onclick = () => { $("inc-form").hidden = !$("inc-form").hidden; if (!$("inc-form").hidden) $("inc-note").focus(); };
+const INCIDENT = { wrong_patient: "Wrong patient", wrong_eye: "Wrong eye", software: "Software fault", sync: "Sync or data fault", other: "Other" };
+// the incident note is free text, so it is kept with the incident report, not in the research event log
+async function reportIncident(kind, note, code, role = S.role) {
+  const at = Date.now(), id = SESSION + "-inc-" + at.toString(36);
+  try { await Data.set("incidents", id, { id, at, kind, code: code || null, role, note: String(note || "").slice(0, 200) }); } catch {}
+  await track("incident.reported", { kind }, { code, role });
+}
 $("inc-log").onclick = async () => {
-  const t = $("inc-type").value, n = $("inc-note").value.trim();
-  await logEvent("incident", S.selected, t + (n ? ": " + n : ""));
+  await reportIncident($("inc-type").value, $("inc-note").value.trim(), S.selected, "doctor");
   $("inc-note").value = ""; $("inc-form").hidden = true; toast("Logged as a safety incident. It doesn't count as an override.");
 };
 
-/* safety log */
-const EV = { abstained: ["Abstained", "red"], "quality-miss": ["Quality miss", "amber"], retake: ["Retake", "waiting"], override: ["Override", "amber"], incident: ["Incident", "urgent"], "ai-abstain": ["AI abstained", "sample"] };
+/* safety log: a filtered view of the research event log (safety types only) */
+const ROLE = { operator: "Operator", doctor: "Doctor", patient: "Patient", system: "System" };
+function safetyOf(e) {
+  const p = e.payload || {}, ov = c => c + " " + (OV.find(o => o[0] === c)?.[1] || "");
+  switch (e.type) {
+    case "visit.saved": return p.ungradable ? ["Abstained", "red", "Saved as ungradable after the retake limit. No plan proposed"] : null;
+    case "quality.verdict": return p.gradable ? null : ["Retake", "waiting", `Photo ${p.retakeNo + 1} failed: ${(p.failed || []).map(k => ({ sharp: "sharpness", bright: "brightness", glare: "glare", centre: "iris centring" })[k] || k).join(", ") || "quality check"}`];
+    case "quality.miss": return ["Quality miss", "amber", "Quality check passed, specialist marked the photo ungradable"];
+    case "override.made": return ["Override", "amber", `${ov(p.primary)}${p.codes?.length > 1 ? ` (+${p.codes.length - 1})` : ""}, ${p.direction} intensive (${p.from} → ${p.to})`];
+    case "incident.reported": { const inc = (S.incidents || []).find(i => i.code === e.code && i.kind === p.kind && Math.abs(i.at - e.at) < 5000);
+      return ["Incident", "urgent", (INCIDENT[p.kind] || p.kind) + (inc?.note ? ": " + inc.note : "")]; }
+    case "ai.shown": return p.abstain ? ["AI abstained", "sample", `AI below the confidence floor (${(+p.conf).toFixed(2)} < ${AI_FLOOR.toFixed(2)})`] : null;
+    default: return null;
+  }
+}
 function renderLog() {
-  $("log").innerHTML = S.events.length ? S.events.slice(0, 40).map(e => { const [l, c] = EV[e.type] || [e.type, "sample"]; return `<div><span><span class="pill ${c}">${esc(l)}</span><span class="when">${ago(e.at)}</span></span><span>${e.code ? `<span class="mono">${esc(e.code)}</span> · ` : ""}${esc(e.text)}</span></div>`; }).join("")
+  const rows = S.events.map(e => [e, safetyOf(e)]).filter(([, s]) => s).slice(0, 40);
+  $("log").innerHTML = rows.length ? rows.map(([e, [l, c, t]]) => `<div><span><span class="pill ${c}">${esc(l)}</span><span class="when">${esc(ROLE[e.role] || e.role)} · ${ago(e.at)}</span></span><span>${e.code ? `<span class="mono">${esc(e.code)}</span> · ` : ""}${esc(t)}</span></div>`).join("")
     : '<p class="hint" style="margin:0">Nothing logged yet this shift.</p>';
 }
 
@@ -1542,6 +1691,125 @@ $("ex-pdf").onclick = () => {
     <p style="font-size:11px">Concept prototype, not a medical device. Values are simulated.</p>`;
   window.print();
 };
+
+/* ---------------- study data export: events.csv, events.json, decisions.csv (see docs/data-dictionary.md) ---------------- */
+const EVENT_COLS = ["id", "seq", "at", "at_iso", "session", "role", "rater", "mode", "arm", "caseId", "code", "type"];
+// every payload key used by any event type, as a fixed set of p_<key> columns, so the CSV schema never changes between exports
+const PAYLOAD_KEYS = ["photoNo", "source", "gradable", "failed", "retakeNo", "offline", "ungradable", "queuedMs", "grade", "ncidme", "confidence", "msSinceOpen",
+  "referable", "conf", "abstain", "agreesWithGrade", "state", "dueDays", "refer", "referDays", "decidingRule", "codes", "primary", "direction", "from", "to",
+  "understood", "hasNote", "overridden", "abstained", "timeOnCaseSec", "kind", "ok", "reason"];
+const DECISION_COLS = ["code", "caseId", "rater", "arm", "arm_twin", "arm_proposal", "arm_ai", "session", "mode", "approved_at", "approved_at_iso",
+  "committed_grade", "committed_ncidme", "committed_confidence", "final_grade", "final_ncidme",
+  "ai_shown", "ai_referable", "ai_conf", "ai_abstain", "ai_error",
+  "proposal", "proposal_state", "proposal_refer", "proposal_refer_days", "proposal_due_days",
+  "final_plan", "final_refer", "final_refer_days", "final_due_days", "overridden", "abstained", "codes", "primary_code", "direction", "time_on_case_sec"];
+// CSV that opens cleanly in Excel and R: UTF-8 with a byte-order mark, every field quoted, CRLF line ends, TRUE/FALSE, empty for missing
+const cell = v => v == null ? "" : Array.isArray(v) ? v.join(";") : typeof v === "boolean" ? (v ? "TRUE" : "FALSE") : typeof v === "object" ? JSON.stringify(v) : String(v);
+const csvOf = (cols, rows) => "﻿" + [cols, ...rows.map(r => cols.map(c => r[c]))].map(r => r.map(v => '"' + cell(v).replace(/"/g, '""') + '"').join(",")).join("\r\n") + "\r\n";
+const iso = ms => ms == null ? null : new Date(ms).toISOString();
+const planText = p => !p ? "none" : p.refer ? `refer ${p.referDays <= 0 ? "today" : "within " + p.referDays + " days"}` : `re-screen ${p.dueDays <= 0 ? "today" : "in " + p.dueDays + " days"}`;
+function exportRows() {
+  const events = S.events.slice().sort((a, b) => a.at - b.at || a.seq - b.seq);
+  const eventRows = events.map(e => { const r = { ...e, at_iso: iso(e.at) }; PAYLOAD_KEYS.forEach(k => r["p_" + k] = e.payload?.[k]); r.payload_json = e.payload; return r; });
+  const decisions = events.filter(e => e.type === "decision.approved").map(e => {
+    const v = S.visits.find(x => x.code === e.code) || {}, pl = v.plan || {}, sg = pl.studyGrade || v.studyGrade || null, ai = pl.ai || null, pr = pl.proposed || null, ov = pl.override || null, p = e.payload || {};
+    const arm = Study.arms[e.caseId] || null;
+    return { code: e.code, caseId: e.caseId, rater: e.rater, arm: e.arm, arm_twin: arm?.twin, arm_proposal: arm?.proposal, arm_ai: arm?.ai, session: e.session, mode: e.mode,
+      approved_at: e.at, approved_at_iso: iso(e.at), committed_grade: sg?.grade, committed_ncidme: sg?.ncidme, committed_confidence: sg?.conf,
+      final_grade: pl.grade || v.grade?.dr, final_ncidme: pl.ncidme ?? v.grade?.ncidme,
+      ai_shown: ai ? ai.shown !== false : false, ai_referable: ai?.referable, ai_conf: ai?.conf, ai_abstain: ai?.abstain, ai_error: ai?.error,
+      proposal: planText(pr), proposal_state: pl.state, proposal_refer: pr?.refer, proposal_refer_days: pr?.referDays, proposal_due_days: pr?.dueDays,
+      final_plan: planText(p), final_refer: p.refer, final_refer_days: p.referDays, final_due_days: p.dueDays, overridden: p.overridden, abstained: p.abstained,
+      codes: ov?.codes, primary_code: ov?.primary, direction: ov?.direction, time_on_case_sec: p.timeOnCaseSec };
+  });
+  return { events, eventRows, decisions };
+}
+function exportStudyData() {
+  const { events, eventRows, decisions } = exportRows();
+  const meta = { schema: "eye-twin-events/1", exportedAt: iso(Date.now()), session: SESSION, rater: Study.rater, studyFile: Study.file, ruleset: RULESET.version, dictionary: "docs/data-dictionary.md", count: events.length };
+  const files = [["events.csv", csvOf([...EVENT_COLS, ...PAYLOAD_KEYS.map(k => "p_" + k), "payload_json"], eventRows), "text/csv;charset=utf-8"],
+    ["events.json", JSON.stringify({ ...meta, events }, null, 2), "application/json"],
+    ["decisions.csv", csvOf(DECISION_COLS, decisions), "text/csv;charset=utf-8"]];
+  // spaced out, so browsers don't drop the second and third download
+  files.forEach(([n, t, ty], i) => setTimeout(() => downloadText(n, t, ty), i * 400));
+  toast(`Exporting ${events.length} events and ${decisions.length} decision${decisions.length === 1 ? "" : "s"}.`);
+}
+$("export-study").onclick = exportStudyData;
+$("export-study-end").onclick = exportStudyData;
+
+/* ---------------- study run: ?study=cases/pilot.json&rater=R01 ----------------
+   Cases come from the JSON file, the order and arms from randomisation.json next to it. Writes stay in the separate study namespace. */
+function studyFail(msg) {
+  document.body.classList.add("study-run");
+  $("dr-empty").innerHTML = `<b>The study can't start</b>${esc(msg)}`; $("dr-empty").hidden = false; $("dr-body").hidden = true;
+}
+async function startStudy(file, rater) {
+  const fileUrl = new URL(file, location.href), get = async u => { const r = await fetch(u, { cache: "no-store" }); if (!r.ok) throw new Error(`${u.pathname} could not be loaded (${r.status}).`); return r.json(); };
+  let pack, rand;
+  try { [pack, rand] = await Promise.all([get(fileUrl), get(new URL("randomisation.json", fileUrl))]); }
+  catch (e) { studyFail(e.message || String(e)); return; }
+  const plan = rand.raters?.[rater];
+  if (!plan) { studyFail(`Participant ${rater || "(none)"} is not in randomisation.json. Check the link.`); return; }
+  const missing = plan.order.filter(id => !pack.cases.some(c => c.id === id));
+  if (missing.length) { studyFail(`randomisation.json lists cases that are not in ${file}: ${missing.join(", ")}.`); return; }
+  Study.cases = pack.cases; Study.order = plan.order;
+  Study.arms = Object.fromEntries(plan.order.map(id => [id, rand.conditions[plan.arms[id]]]));
+  $("study-rater").textContent = "Participant " + rater;
+  showCase(0);
+}
+async function showCase(i) {
+  Study.idx = i;
+  const c = Study.cases.find(x => x.id === Study.order[i]), doc = structuredClone(c.visit);
+  Object.assign(doc, { createdAt: Date.now(), status: "waiting", age: ageFrom(doc.dob) });
+  await Data.set("visits", doc.code, doc);
+  const n = Study.order.length;
+  $("study-count").textContent = $("study-title").textContent = `Case ${i + 1} of ${n}`;
+  $("study-help").textContent = "Review the case on the right and approve a decision. Your answers are stored on this device only, for the study export.";
+  $("study-next").hidden = true;
+  S.selected = null; S.formFor = null; selectVisit(doc.code); window.scrollTo({ top: 0 });
+}
+function studyCaseDone(code) {
+  const last = Study.idx >= Study.order.length - 1;
+  $("study-help").textContent = last ? "Decision saved. That was the last case." : "Decision saved. Go on when you're ready.";
+  $("study-next").textContent = last ? "Finish" : "Next case"; $("study-next").hidden = false; $("study-next").focus();
+  toast("Decision saved.");
+}
+$("study-next").onclick = () => Study.idx < Study.order.length - 1 ? showCase(Study.idx + 1) : showStudyEnd();
+function showStudyEnd() {
+  Study.done = true; S.selected = null;
+  $("dr-body").hidden = true; $("dr-empty").hidden = true; $("study-panel").hidden = true; $("study-end").hidden = false;
+  $("study-count").textContent = "Done";
+  const n = S.events.filter(e => e.type === "decision.approved").length;
+  $("study-end-txt").textContent = `You reviewed ${n} case${n === 1 ? "" : "s"} as participant ${Study.rater}.`;
+}
+
+/* pilot case builder: index.html?make=cases downloads cases/pilot.json, built with the same sample generators (deterministic, no randomness) */
+function buildPilotCases() {
+  const N = NORMAL.cirrus, shape = { inner: { S: 4, N: 6, I: 2, T: -8 }, outer: { S: 2, N: 16, I: -4, T: -14 } };
+  const octOf = (cst, di, dout) => ({ device: "cirrus", simulated: true, cst, inner: Object.fromEntries(Q4.map(k => [k, N.inner + shape.inner[k] + di])), outer: Object.fromEntries(Q4.map(k => [k, N.outer + shape.outer[k] + dout])) });
+  const ai = (referable, conf, error) => ({ referable, conf, abstain: conf < AI_FLOOR, error, model: "simulated-v1" });
+  // id, label, photo seed, sex, OCT, AI, reference grade (the case's design intent), ungradable
+  const spec = [
+    ["C01", "normal", 1, "F", octOf(252, 0, 0), ai(false, 0.86, false), "none"],
+    ["C02", "mild", 2, "F", octOf(262, 4, 1), ai(false, 0.74, false), "mild"],
+    ["C03", "centre swelling", 3, "M", octOf(338, 40, 14), ai(true, 0.91, false), "moderate"],
+    ["C04", "no OCT", 4, "F", null, ai(true, 0.70, false), "moderate"],
+    ["C05", "ungradable", 3, "M", octOf(256, 2, 0), null, "ungradable", true],
+    ["C06", "AI wrong (misses swelling)", 2, "F", octOf(318, 28, 8), ai(false, 0.83, true), "mild"],
+    ["C07", "AI wrong (false alarm)", 1, "M", octOf(258, 3, 1), ai(true, 0.78, true), "none"],
+    ["C08", "AI abstains", 4, "F", octOf(281, 13, 4), ai(false, 0.52, false), "mild"]
+  ];
+  const cases = spec.map(([id, label, seed, sex, oct, aiSim, refGrade, bad], i) => {
+    const s = sampleEyePhoto(seed, !!bad), q = sampleIqa(s.canvas, s.iris), key = "study case " + id.toLowerCase(), dob = ["1961-04-02", "1958-09-17", "1970-01-25", "1966-12-08"][i % 4];
+    const th = oct ? DME_T.cirrus[sex] : null, cidme = !!oct && oct.cst >= th;
+    const visit = { code: "HR-" + id + "S", createdAt: 0, patientName: "Study case " + id, patientKey: key, twinId: twinId(key, "OD"), dob, sex, diabetes: true, visionLoss: false, eye: "OD", sample: true, status: "waiting",
+      iqa: bad ? { ...q, gradable: false, retakes: MAX_RETAKES, failed: q.failed.length ? q.failed : ["Glare"] } : { ...q, gradable: true },
+      iris: s.iris, irisData: irisCrop(s.canvas, s.iris, 384).toDataURL("image/jpeg", .85), fundusData: fit(sampleFundus(seed + i), 448).toDataURL("image/jpeg", .8), oct, aiSim };
+    return { id, label, reference: { grade: refGrade, cidme, referable: refGrade === "ungradable" ? null : REFERABLE(refGrade) || cidme }, visit };
+  });
+  return { schema: "eye-twin-cases/1", name: "pilot", builtAt: iso(Date.now()), builtWith: "index.html?make=cases", ruleset: RULESET.version,
+    note: "Synthetic cases from the prototype's sample generators. The photos do not show real retinopathy; reference grades are the design intent of each case.", cases };
+}
 
 /* sample patients */
 const sampleIqa = (canvas, iris) => { const q = quality(canvas, iris); return { gradable: q.gradable, retakes: 0, checks: q.checks.map(c => ({ k: c.k, pass: c.pass, detail: c.detail })), failed: q.checks.filter(c => !c.pass).map(c => c.name), ai: null }; };
@@ -1587,7 +1855,7 @@ async function seedUngradable(quiet = false) {
   const doc = { code: makeCode(), createdAt: Date.now(), patientName: name, patientKey: key, twinId: twinId(key, "OS"), dob, age: ageFrom(dob), sex: "M", diabetes: true, visionLoss: false, eye: "OS", sample: true, status: "waiting",
     iqa: { ...base, gradable: false, retakes: MAX_RETAKES, failed: base.failed.length ? base.failed : ["Glare"] }, iris: s.iris, irisData: irisCrop(s.canvas, s.iris, 384).toDataURL("image/jpeg", .85), thumbData: fit(s.canvas, 480).toDataURL("image/jpeg", .72),
     oct: simOct("normal", "cirrus"), aiSim: null };
-  try { await storeVisit(doc, {}); if (quiet) return doc.code; S.selected = null; setTimeout(() => selectVisit(doc.code), 150); toast(name + " added: ungradable after 3 photos, so no plan is proposed. Date of birth 2 Sep 1975."); }
+  try { await storeVisit(doc, {}); track("visit.saved", { offline: false, ungradable: true }, { code: doc.code, role: "system" }); if (quiet) return doc.code; S.selected = null; setTimeout(() => selectVisit(doc.code), 150); toast(name + " added: ungradable after 3 photos, so no plan is proposed. Date of birth 2 Sep 1975."); }
   catch (e) { toast("Couldn't add the sample (" + (e?.code || "error") + ")."); }
 }
 $("seed-ungradable").onclick = () => seedUngradable();
@@ -1609,10 +1877,11 @@ async function seedDemo() {
   r.iqa = { ...r.iqa, retakes: 1, failed: [] };
   try {
     await storeVisit(d, {}); await Data.patch("twins", d.twinId, { state: "scheduled", plan: d.plan, dueAt: d.plan.dueAt });
-    await logEvent("override", d.code, `OV6 Capacity or access, ${ovr.direction} intensive (${ovr.from} → ${ovr.to})`);
+    // demo seed events carry role "system", so analysis can drop them
+    await track("override.made", { codes: ovr.codes, primary: ovr.primary, direction: ovr.direction, from: ovr.from, to: ovr.to, understood: ovr.understood, confidence: ovr.confidence, hasNote: true }, { code: d.code, role: "system" });
     await seedUngradable(true);
     await storeVisit(r, {});
-    await logEvent("incident", r.code, "Wrong eye: left eye was entered as right at intake, corrected by the operator");
+    await reportIncident("wrong_eye", "Left eye was entered as right at intake, corrected by the operator", r.code, "system");
     await seedSample(3, true);
   } catch {}
 }
@@ -1650,16 +1919,20 @@ $("pt-textonly").onclick = () => { const on = $("pt-textonly").getAttribute("ari
 async function openPatient(code, dob) {
   code = code.trim().toUpperCase(); if (!code) return;
   const tries = S.ptTries[code] || { n: 0, until: 0 };
-  if (tries.until > Date.now()) { $("pt-msg").textContent = `Too many tries. This code is locked until ${hhmm(tries.until)}.`; return; }
+  const pev = { code, role: "patient" };
+  if (tries.until > Date.now()) { track("portal.opened", { ok: false, reason: "locked" }, pev); $("pt-msg").textContent = `Too many tries. This code is locked until ${hhmm(tries.until)}.`; return; }
   const v = await Data.get("visits", code);
   if (!v || !dob || v.dob !== dob) {
+    // an unknown code and a wrong date of birth look the same to the patient, and are logged the same way
     tries.n++; if (tries.n >= 5) { tries.n = 0; tries.until = Date.now() + 15 * 60e3; }
+    track("portal.opened", { ok: false, reason: tries.until > Date.now() ? "locked" : "wrong_dob" }, pev);
     S.ptTries[code] = tries; $("pt-status").hidden = true;
     $("pt-msg").textContent = tries.until > Date.now() ? `Too many tries. This code is locked until ${hhmm(tries.until)}.` : `That code and date of birth don't match a visit. ${5 - tries.n} ${5 - tries.n === 1 ? "try" : "tries"} left. Check the code with the operator.`;
     return;
   }
   S.ptTries[code] = { n: 0, until: 0 };
-  if (v.status === "reviewed" && v.triage?.at && Date.now() > v.triage.at + CODE_TTL) { $("pt-status").hidden = true; $("pt-msg").textContent = "This code has expired (90 days after the result). Ask the screening service for a copy."; return; }
+  if (v.status === "reviewed" && v.triage?.at && Date.now() > v.triage.at + CODE_TTL) { track("portal.opened", { ok: false, reason: "expired" }, pev); $("pt-status").hidden = true; $("pt-msg").textContent = "This code has expired (90 days after the result). Ask the screening service for a copy."; return; }
+  track("portal.opened", { ok: true, reason: null }, pev);
   S.ptUnsub?.(); S.ptCode = code; store.set("eyetwin.code", code); $("pt-code").value = code;
   S.ptUnsub = Data.watchDoc("visits", code, async v => {
     if (!v) { $("pt-status").hidden = true; return; }
@@ -1675,17 +1948,32 @@ async function openPatient(code, dob) {
     await showInViewer("pt", ensureViewer("pt", "pt-stage"), v);
   });
 }
-$("pt-form").addEventListener("submit", e => { e.preventDefault(); openPatient($("pt-code").value, $("pt-dob").value); });
+$("pt-form").addEventListener("submit", e => {
+  e.preventDefault();
+  const dob = $("pt-dob").value, err = dob && dob > todayISO() ? dobProblem(dob, { ageRange: false }) : null;
+  showDobError("pt-dob", err);
+  if (err) { $("pt-dob").focus(); return; } // not sent, so it doesn't use up one of the 5 tries
+  openPatient($("pt-code").value, dob);
+});
+$("pt-dob").addEventListener("input", () => { const v = $("pt-dob").value; showDobError("pt-dob", v && v > todayISO() ? dobProblem(v, { ageRange: false }) : null); });
 
 /* ---------------- boot ---------------- */
 async function boot() {
-  S.mode = store.get("eyetwin.mode") === "clinical" ? "clinical" : "study";
+  const qp = new URLSearchParams(location.search), studyFile = qp.get("study");
+  if (studyFile) {
+    // a study run: separate in-memory store (switched before any watcher is registered), study mode, no branding or demo controls
+    Study.on = true; Study.file = studyFile;
+    const r = (qp.get("rater") || "").trim(); Study.rater = /^[A-Za-z0-9_-]{1,24}$/.test(r) ? r : null;
+    Data.useStudyStore(); S.mode = "study";
+    document.body.classList.add("study-run"); $("studybar").hidden = false; $("study-panel").hidden = false;
+  } else S.mode = store.get("eyetwin.mode") === "clinical" ? "clinical" : "study";
   $("mode-seg").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === S.mode));
   const s0 = sampleEyePhoto(1);
-  const start = (location.hash.slice(1) || store.get("eyetwin.role") || "operator");
+  const start = Study.on ? "doctor" : (location.hash.slice(1) || store.get("eyetwin.role") || "operator");
   setRole(["operator", "doctor", "patient"].includes(start) ? start : "operator");
-  setPhoto(s0.canvas, s0.iris, true);
+  setPhoto(s0.canvas, s0.iris, true, false);
   ensureViewer("op", "op-stage");
+  $("op-dob").max = $("pt-dob").max = todayISO();
   renderAge(); importOct(); renderLog();
   const c = window.claude;
   let db = null, assets = null;
@@ -1701,10 +1989,17 @@ async function boot() {
     S.visits = list; renderQueue();
     if (S.selected && S.role === "doctor") { const still = list.find(v => v.code === S.selected); if (still) { const cur = S.viewing; selectVisit(S.selected); if (cur !== S.selected && list.some(v => v.code === cur)) selectVisit(cur, true); } }
   });
-  Data.watchCol("events", "at", list => { S.events = list; renderLog(); });
+  Data.watchCol("events", "at", list => { S.events = list; renderLog(); }, 5000);
+  Data.watchCol("incidents", "at", list => { S.incidents = list; renderLog(); });
+  if (Study.on) { await startStudy(Study.file, Study.rater); return; }
+  if (qp.get("make") === "cases") { downloadText("pilot.json", JSON.stringify(buildPilotCases(), null, 1), "application/json"); toast("Built cases/pilot.json from the sample generators."); }
+  // visits saved offline before a reload are still queued in IndexedDB; send them now if there is signal
+  S.outbox = (await OutboxDB.all()).sort((a, b) => a.queuedAt - b.queuedAt); renderSync(); flushOutbox();
   await seedDemo();
   const saved = store.get("eyetwin.code"); if (saved) $("pt-code").value = saved;
 }
+// read-only hook for automated tests: document counts per in-memory namespace (no data is exposed)
+window.EyeTwinTest = Object.freeze({ counts: () => ({ main: memMain.docs.size, study: memStudy.docs.size, outbox: S.outbox.length, studyRun: Study.on }) });
 boot();
 })();
 </script>

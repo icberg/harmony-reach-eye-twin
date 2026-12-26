@@ -1,0 +1,225 @@
+{
+  "schema": "eye-twin-randomisation/1",
+  "cases": "pilot.json",
+  "design": "Williams balanced Latin square for case order (8 cases); cyclic Latin square for conditions (2×2×2 factorial): each rater sees every condition once and each case is seen under every condition once per 8 raters. Conditions are not balanced by position (see the script). Rebuild with: node cases/make-randomisation.mjs --raters 8",
+  "conditions": {
+    "K1": {
+      "twin": "blind",
+      "proposal": "detailed",
+      "ai": "on"
+    },
+    "K2": {
+      "twin": "blind",
+      "proposal": "detailed",
+      "ai": "off"
+    },
+    "K3": {
+      "twin": "blind",
+      "proposal": "minimal",
+      "ai": "on"
+    },
+    "K4": {
+      "twin": "blind",
+      "proposal": "minimal",
+      "ai": "off"
+    },
+    "K5": {
+      "twin": "revealed",
+      "proposal": "detailed",
+      "ai": "on"
+    },
+    "K6": {
+      "twin": "revealed",
+      "proposal": "detailed",
+      "ai": "off"
+    },
+    "K7": {
+      "twin": "revealed",
+      "proposal": "minimal",
+      "ai": "on"
+    },
+    "K8": {
+      "twin": "revealed",
+      "proposal": "minimal",
+      "ai": "off"
+    }
+  },
+  "raters": {
+    "R01": {
+      "order": [
+        "C01",
+        "C02",
+        "C08",
+        "C03",
+        "C07",
+        "C04",
+        "C06",
+        "C05"
+      ],
+      "arms": {
+        "C01": "K1",
+        "C02": "K2",
+        "C03": "K3",
+        "C04": "K4",
+        "C05": "K5",
+        "C06": "K6",
+        "C07": "K7",
+        "C08": "K8"
+      }
+    },
+    "R02": {
+      "order": [
+        "C02",
+        "C03",
+        "C01",
+        "C04",
+        "C08",
+        "C05",
+        "C07",
+        "C06"
+      ],
+      "arms": {
+        "C01": "K2",
+        "C02": "K3",
+        "C03": "K4",
+        "C04": "K5",
+        "C05": "K6",
+        "C06": "K7",
+        "C07": "K8",
+        "C08": "K1"
+      }
+    },
+    "R03": {
+      "order": [
+        "C03",
+        "C04",
+        "C02",
+        "C05",
+        "C01",
+        "C06",
+        "C08",
+        "C07"
+      ],
+      "arms": {
+        "C01": "K3",
+        "C02": "K4",
+        "C03": "K5",
+        "C04": "K6",
+        "C05": "K7",
+        "C06": "K8",
+        "C07": "K1",
+        "C08": "K2"
+      }
+    },
+    "R04": {
+      "order": [
+        "C04",
+        "C05",
+        "C03",
+        "C06",
+        "C02",
+        "C07",
+        "C01",
+        "C08"
+      ],
+      "arms": {
+        "C01": "K4",
+        "C02": "K5",
+        "C03": "K6",
+        "C04": "K7",
+        "C05": "K8",
+        "C06": "K1",
+        "C07": "K2",
+        "C08": "K3"
+      }
+    },
+    "R05": {
+      "order": [
+        "C05",
+        "C06",
+        "C04",
+        "C07",
+        "C03",
+        "C08",
+        "C02",
+        "C01"
+      ],
+      "arms": {
+        "C01": "K5",
+        "C02": "K6",
+        "C03": "K7",
+        "C04": "K8",
+        "C05": "K1",
+        "C06": "K2",
+        "C07": "K3",
+        "C08": "K4"
+      }
+    },
+    "R06": {
+      "order": [
+        "C06",
+        "C07",
+        "C05",
+        "C08",
+        "C04",
+        "C01",
+        "C03",
+        "C02"
+      ],
+      "arms": {
+        "C01": "K6",
+        "C02": "K7",
+        "C03": "K8",
+        "C04": "K1",
+        "C05": "K2",
+        "C06": "K3",
+        "C07": "K4",
+        "C08": "K5"
+      }
+    },
+    "R07": {
+      "order": [
+        "C07",
+        "C08",
+        "C06",
+        "C01",
+        "C05",
+        "C02",
+        "C04",
+        "C03"
+      ],
+      "arms": {
+        "C01": "K7",
+        "C02": "K8",
+        "C03": "K1",
+        "C04": "K2",
+        "C05": "K3",
+        "C06": "K4",
+        "C07": "K5",
+        "C08": "K6"
+      }
+    },
+    "R08": {
+      "order": [
+        "C08",
+        "C01",
+        "C07",
+        "C02",
+        "C06",
+        "C03",
+        "C05",
+        "C04"
+      ],
+      "arms": {
+        "C01": "K8",
+        "C02": "K1",
+        "C03": "K2",
+        "C04": "K3",
+        "C05": "K4",
+        "C06": "K5",
+        "C07": "K6",
+        "C08": "K7"
+      }
+    }
+  }
+}

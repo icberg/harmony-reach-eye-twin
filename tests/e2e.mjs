@@ -134,8 +134,33 @@ await page.selectOption("#ov-refer", "14"); await page.waitForTimeout(200);
 await page.click("#ov-chips .chip[data-v='OV2']"); await page.click("#ov-chips .chip[data-v='OV7']");
 await page.click("#ov-study .chips[data-q='understood'] .chip[data-v='yes']"); await page.click("#ov-study .chips[data-q='confidence'] .chip[data-v='medium']");
 await page.screenshot({ path: `${SHOTS}/2-doctor-decision-override.png`, fullPage: true });
+ok("doctor: AI card heading says it is simulated", (await page.textContent("#dr-ai h2")).includes("Simulated AI") && (await page.textContent("#dr-ai")).includes("not a calibrated probability"));
 await page.click("#dr-send"); await page.waitForTimeout(1000);
+// an approved override must stay approved: headline, form, reasons, and no way to re-approve the proposal by accident
+const approved = () => page.evaluate(() => ({ head: document.querySelector("#dr-proposal .decision-head").textContent, refer: document.querySelector("#ov-refer").value,
+  codes: [...document.querySelectorAll("#ov-chips .chip[aria-pressed=true]")].map(b => b.dataset.v).join(), disabled: document.querySelector("#dr-send").disabled, facts: document.querySelector("#dr-facts").textContent }));
+let st = await approved();
+ok("doctor: approved override stays in headline, form and reasons", st.head.includes("Approved: Refer to ophthalmology within 2 weeks") && st.refer === "14" && st.codes === "OV2,OV7", JSON.stringify([st.head, st.refer, st.codes]));
+ok("doctor: nothing to save until something is edited", st.disabled);
+await page.fill("#dr-note", "Please bring your glasses."); await page.waitForTimeout(150);
+ok("doctor: an edit enables saving", !(await approved()).disabled);
+await page.click("#dr-send"); await page.waitForTimeout(800); st = await approved();
+ok("doctor: saving a note keeps the approved plan", st.head.includes("within 2 weeks") && st.refer === "14" && st.codes === "OV2,OV7" && st.facts.includes("within 2 weeks") && st.disabled, st.head);
+await page.click("#mode-seg [data-v=clinical]"); await page.waitForTimeout(300); await page.click("#mode-seg [data-v=study]"); await page.waitForTimeout(300); st = await approved();
+ok("doctor: approved plan survives switching modes", st.refer === "14" && st.disabled);
+const queue = await page.textContent("#queue");
+ok("doctor: study queue shows no band or thickness", !/µm|Green|Amber/.test(queue) && queue.includes("Decided"), queue.slice(0, 80));
+// samples are added once each; the recall entry of a decided patient stays
+const recallNow = () => page.evaluate(() => [...document.querySelectorAll("#recall .ritem b")].map(x => x.textContent).sort().join());
+const recallBefore = await recallNow();
+for (let i = 0; i < 5; i++) { await page.click("#seed-sample"); await page.waitForTimeout(500); }
+await page.click("#seed-ungradable"); await page.waitForTimeout(400);
+const waiting = await page.evaluate(() => [...document.querySelectorAll(".qitem")].filter(q => q.textContent.includes("Waiting")).map(q => q.querySelector(".who").textContent));
+ok("samples: no duplicates, no person-like names", new Set(waiting).size === waiting.length && waiting.every(n => /^Sample patient [A-Z]$/.test(n)) && (await page.locator(".qitem .pill.red").count()) === 1, waiting.join(", "));
+ok("samples: recall entries are kept", (await recallNow()) === recallBefore && recallBefore.includes("Sample patient A"), recallBefore);
 f = await exportFiles(page); ev = JSON.parse(f["events.json"]).events.filter(e => e.code === docCode);
+ok("doctor: saving a note logs a second approval, not a second override", ev.filter(e => e.type === "override.made").length === 1 && ev.filter(e => e.type === "decision.approved").length === 2);
+ev = ev.filter((e, i) => ev.findIndex(x => x.type === e.type) === i);
 const want = ["case.opened", "grade.committed", "twin.revealed", "ai.shown", "proposal.shown", "override.made", "decision.approved"];
 const seq = ev.map(e => e.type).filter(t => want.includes(t));
 ok("doctor: events in order", JSON.stringify(seq) === JSON.stringify(want), seq.join(" → "));
@@ -166,6 +191,9 @@ for (const c of other) { if (c === docCode) continue; await page.fill("#pt-code"
 ok("patient: correct code + DOB opens the result", !!opened, opened || "");
 await page.screenshot({ path: `${SHOTS}/3-patient.png` });
 ok("patient view: no horizontal scroll at 400 px", await (async () => { await page.setViewportSize({ width: 400, height: 800 }); await page.waitForTimeout(300); const r = await noHScroll(page); await page.setViewportSize({ width: 1280, height: 900 }); return r; })());
+ok("patient: a sample eye is not called the patient's photo", !(await page.textContent("#pt-stage-note")).includes("from your photo") && (await page.textContent("#pt-stage-label")).startsWith("SAMPLE"));
+await page.fill("#pt-code", "HR-WRONG"); await page.click("#pt-form button[type=submit]"); await page.waitForTimeout(400);
+ok("patient: a failed attempt clears the previous patient", !(await page.isVisible("#pt-status")) && !(await page.textContent("#pt-result")).trim() && (await page.textContent("#pt-hello")) === "Your visit" && (await page.textContent("#pt-stage-note")).includes("until you open your visit"));
 f = await exportFiles(page); ev = JSON.parse(f["events.json"]).events.filter(e => e.type === "portal.opened");
 ok("events: portal.opened wrong_dob ×4, locked, ok", ev.filter(e => e.payload.reason === "wrong_dob").length >= 4 && ev.some(e => e.payload.reason === "locked") && ev.some(e => e.payload.ok === true && e.role === "patient"), ev.map(e => e.payload.reason || "ok").join(","));
 await page.close();

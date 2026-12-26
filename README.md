@@ -14,7 +14,7 @@ Jump straight to a role: [Operator](https://icberg.github.io/harmony-reach-eye-t
 
 ### Try it in two minutes
 
-On GitHub Pages the page opens with demo data: a review queue (Sample patient C with 3 scans, Rahima Begum, an ungradable visit and a reviewed visit with an override) and a filled safety log.
+On GitHub Pages the page opens with demo data: a review queue (Sample patient C with 3 scans, Sample patient G, an ungradable visit and a decided visit with an override) and a filled safety log.
 
 1. **Doctor (study mode):** press **Add a sample patient (3 scans)**. The newest visit opens with only the retina photo: the twin, OCT values and AI are hidden. Grade it (e.g. *Mild NPDR*), say how sure you are, and press **Commit grade and reveal twin**. The simulated AI disagrees, and the OCT rule sets the decision: *Refer to ophthalmology within 4 weeks*. Approve it, or change it with an OV reason code.
 2. **Doctor:** press **Add an ungradable visit** to see the fail-safe: no plan is proposed, and the case is logged to the safety log. Switch **Mode** to **Clinical** to see the one-screen version.
@@ -23,7 +23,7 @@ On GitHub Pages the page opens with demo data: a review queue (Sample patient C 
 
 5. **Study run:** open [`?study=cases/pilot.json&rater=R01`](https://icberg.github.io/harmony-reach-eye-twin/?study=cases/pilot.json&rater=R01) to take part as participant R01: eight cases in a fixed order, each in its own study condition, then **Export study data** at the end. See [Research instrumentation](#research-instrumentation).
 
-Sample patients' dates of birth: patients A–D `1968-03-14`, patient E `1975-09-02`. Stay in the same browser tab the whole time. On GitHub Pages, visits live only in that open page, so a reload clears them (see [Two ways it runs](#two-ways-it-runs)).
+Every sample patient's date of birth is `1968-03-14`. Samples A–D are added once each and tell different stories: stable, swelling the simulated AI misses, swelling it catches, and a false alarm. Stay in the same browser tab the whole time. On GitHub Pages, visits live only in that open page, so a reload clears them (see [Two ways it runs](#two-ways-it-runs)).
 
 ## The flow
 
@@ -212,6 +212,7 @@ Every event type, payload field, unit and allowed value is in [`docs/data-dictio
 
 ## Changelog
 
+- **2026-12-26:** Fixes from the prototype review. An approved decision stays approved: the headline and form show the stored plan, and saving is only possible after an edit. Editing an older visit no longer changes the recall. Clinic referral and van re-check dates are shown separately. The study-mode queue hides band and thickness for every case. The AI card is headed "Simulated AI · not a real model" and explains its score. Sample patients are added once each, all have sample IDs and one shared date of birth. A new patient login attempt clears the previous patient, and sample eyes are no longer called the patient's photo.
 - **2026-12-17:** Date-of-birth checks. At intake the date of birth can't be in the future and the age must be between 10 and 110; otherwise the visit isn't saved, the date field is focused and a short message appears under it. The patient login refuses a future date the same way, without using up one of the 5 tries. Both date fields stop at today (`max`). Covered by 8 new checks in the end-to-end test.
 - **2026-12-17:** Research instrumentation. One structured, append-only event log replaces the ad-hoc safety log (which is now a filtered view of it, with the role on each entry). **Export study data** gives `events.csv`, `events.json` and `decisions.csv`, described in `docs/data-dictionary.md`. A real study mode from the URL (`?study=cases/pilot.json&rater=R01`) with 8 pilot cases, a counterbalanced randomisation file and its generator, per-case arms (twin blind/revealed, proposal minimal/detailed, AI on/off) and a separate in-memory store. Guideline rows link to their verified sources. The offline queue is kept in IndexedDB and survives a reload. End-to-end tests in `tests/e2e.mjs` (`cd tests && npm install && npm test`).
 - **2026-12-10:** Colours: the page always uses the light palette from the Figma "Eye Twin tokens", instead of switching to dark when the computer is in dark mode.

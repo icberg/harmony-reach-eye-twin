@@ -502,7 +502,7 @@ body.study-run #queue-panel, body.study-run #log-panel, body.study-run #export-p
         </div>
         <button class="btn primary" type="submit">Open my result</button>
         <p class="hint" id="pt-msg"></p>
-        <p class="notice">Codes expire 90 days after your result. After 5 wrong tries the code is locked for 15 minutes. Your photo, scan and result are used only by the screening service. This prototype holds demo data only.</p>
+        <p class="notice">Codes expire 90 days after your result. After 5 wrong tries the code is locked for 15 minutes. Your photo, scan and result are used only by the screening service. This prototype holds demo data only. Every sample patient's date of birth is 14 March 1968.</p>
       </form>
       <section class="panel" id="pt-status" hidden>
         <h2 id="pt-hello">Your visit</h2>
@@ -512,7 +512,7 @@ body.study-run #queue-panel, body.study-run #log-panel, body.study-run #export-p
     </div>
     <div class="col">
       <div class="stage" id="pt-stage">
-        <div class="stage-ui"><span class="stage-label">YOUR EYE, IN 3D</span>
+        <div class="stage-ui"><span class="stage-label" id="pt-stage-label">SAMPLE EYE, IN 3D</span>
           <div class="seg" data-stage="pt"><button data-m="eye" aria-pressed="true">Eye</button><button data-m="macula" aria-pressed="false">Macula</button></div></div>
         <div class="stage-foot">Drag to rotate · scroll or pinch to zoom</div>
       </div>
@@ -765,7 +765,7 @@ function propose(v, series, grade, ncidme, setting, opts = {}) {
   }
   if (ncidme && !cidme) { const [d, txt, ref] = T.ncidme; act({ rk: "ncidme", input: "Oedema outside the centre", sub: "seen on the photo", value: "Yes", tag: ["", "ICO 2017 · " + tbl], rule: `Non-centre-involved oedema → re-examine in ${txt}${ref ? " and refer" : " (refer if laser is available)"}.`, d, ref, refD: ref ? d : null }); }
   if (tr) rows.push({ rk: "trend", input: "Twin trend", sub: "since the last scan, " + fmtDays((tr.last.at - tr.prev.at) / DAY), value: `${tr.delta >= 0 ? "+" : "−"}${Math.abs(tr.delta)} µm (${tr.deltaPct >= 0 ? "+" : ""}${tr.deltaPct.toFixed(1)}%)`, tag: ["twin", "Twin trend · not validated"], rule: "Prototype rule (≥ 10% change counts as meaningful). Not validated and non-inferential: it describes, it doesn't predict." + (tr.crossDays != null ? ` At this rate the threshold would be reached in about ${fmtDays(tr.crossDays)}.` : ""), effect: "Context only. Not used by the rules.", info: true, muted: true });
-  if (opts.ai) rows.push({ rk: "ai", input: "AI assessment", sub: "simulated model", value: opts.ai.abstain ? `Abstained · ${opts.ai.conf.toFixed(2)}` : `${opts.ai.referable ? "Referable" : "Not referable"} · ${opts.ai.conf.toFixed(2)}`, tag: ["ai", "AI model · advisory"], rule: opts.ai.abstain ? `Confidence below the ${AI_FLOOR.toFixed(2)} floor, so no AI grade is shown.` : "Shown after you commit a grade in study mode. Compare with your grade in the AI card.", effect: "Advisory only. Not used by the rules.", info: true, muted: true });
+  if (opts.ai) rows.push({ rk: "ai", input: "Simulated AI", sub: "not a real model", value: opts.ai.abstain ? `Abstained · ${opts.ai.conf.toFixed(2)}` : `${opts.ai.referable ? "Referable" : "Not referable"} · ${opts.ai.conf.toFixed(2)}`, tag: ["ai", "Simulated AI · advisory"], rule: opts.ai.abstain ? `Confidence below the ${AI_FLOOR.toFixed(2)} floor, so no AI grade is shown.` : "Shown after you commit a grade in study mode. Compare with your grade in the AI card.", effect: "Advisory only. Not used by the rules.", info: true, muted: true });
   const acts = rows.filter(r => !r.info);
   const dueDays = Math.min(...acts.map(r => r.d)), refs = acts.filter(r => r.ref), refer = refs.length > 0, referDays = refer ? Math.min(...refs.map(r => r.refD)) : null;
   // the deciding rule: the most urgent referral, otherwise the shortest interval
@@ -1039,7 +1039,7 @@ function setRole(r) {
   if (typeof THREE === "undefined") return;
   if (r === "operator") ensureViewer("op", "op-stage");
   if (r === "doctor") { ensureViewer("dr", "dr-stage"); if (S.selected) selectVisit(S.selected); }
-  if (r === "patient") { const v = ensureViewer("pt", "pt-stage"); if (!S.ptCode) { const s = sampleEyePhoto(2); v.setIris(irisCrop(s.canvas, s.iris)); v.setMacula(simOct("normal", "cirrus"), "OD"); } }
+  if (r === "patient") { ensureViewer("pt", "pt-stage"); if (!S.ptCode) showSampleEye(); }
 }
 document.querySelectorAll(".roles button").forEach(b => b.onclick = () => { setRole(b.dataset.role); window.scrollTo({ top: 0 }); });
 window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (["operator", "doctor", "patient"].includes(h) && h !== S.role) setRole(h); });
@@ -1221,8 +1221,8 @@ function renderRecall() {
   $("recall-count").textContent = list.length ? (soon ? soon + " due now" : list.length + " scheduled") : "";
   $("recall").innerHTML = list.length ? list.map(t => {
     const days = Math.round((t.dueAt - now) / DAY);
-    const pill = days < 0 ? `<span class="pill red">Overdue ${fmtDays(-days)}</span>` : days <= 14 ? `<span class="pill amber">Due ${days <= 0 ? "today" : "in " + fmtDays(days)}</span>` : `<span class="pill green">Due ${fmtDate(t.dueAt)}</span>`;
-    return `<div class="ritem"><div class="who"><b>${esc(t.patientName)}</b><br><span class="hint">${t.eye === "OS" ? "Left" : "Right"} eye${t.plan?.refer ? " · referred to clinic" : ""}${t.sample ? " · sample" : ""}</span></div>${pill}<button class="btn" type="button" data-tid="${esc(t.id)}">Start re-screen</button></div>`;
+    const pill = days < 0 ? `<span class="pill red">Overdue ${fmtDays(-days)}</span>` : days <= 14 ? `<span class="pill amber">Van check ${days <= 0 ? "today" : "in " + fmtDays(days)}</span>` : `<span class="pill green">Van check ${fmtDate(t.dueAt)}</span>`;
+    return `<div class="ritem"><div class="who"><b>${esc(t.patientName)}</b><br><span class="hint">${t.eye === "OS" ? "Left" : "Right"} eye${t.plan?.refer ? " · eye clinic by " + fmtDate(planDates(t.plan).refer) : ""}${t.sample ? " · sample" : ""}</span></div>${pill}<button class="btn" type="button" data-tid="${esc(t.id)}">Start re-screen</button></div>`;
   }).join("") : '<div class="empty" style="padding:14px">No re-screens scheduled yet. When a specialist approves a decision, the patient appears here with their due date.</div>';
 }
 $("recall").addEventListener("click", e => {
@@ -1340,6 +1340,7 @@ function setMode(m) {
 $("mode-seg").addEventListener("click", e => { const b = e.target.closest("button"); if (b && b.dataset.v !== S.mode) setMode(b.dataset.v); });
 
 function statusPill(v) {
+  if (v.status === "reviewed" && S.mode === "study") return '<span class="pill sample">Decided</span>'; // the band would anchor the next grade
   if (v.status === "reviewed") return `<span class="pill ${v.triage?.level}">${lvlText[v.triage?.level] || "Reviewed"}</span>`;
   if (isAbstained(v)) return '<span class="pill urgent">Review</span>';
   return v.status === "urgent" ? '<span class="pill urgent">Urgent</span>' : '<span class="pill waiting">Waiting</span>';
@@ -1350,7 +1351,7 @@ function renderQueue() {
   const open = list.filter(v => v.status !== "reviewed").length;
   $("q-count").textContent = open ? open + " waiting" : "All reviewed";
   $("queue").innerHTML = list.length ? list.map(v => {
-    const detail = isAbstained(v) && v.status !== "reviewed" ? "No proposal · human review" : gated(v) ? (v.oct ? "OCT attached" : "no OCT") : (v.oct ? "centre " + v.oct.cst + " µm" : "no OCT");
+    const detail = isAbstained(v) && v.status !== "reviewed" ? "No proposal · human review" : S.mode === "study" ? (v.oct ? "OCT attached" : "no OCT") : (v.oct ? "centre " + v.oct.cst + " µm" : "no OCT");
     return `<button class="qitem" data-code="${esc(v.code)}" aria-current="${S.selected === v.code}"><span class="code">${esc(v.code)}${v.sample ? ' <span class="pill sample">Sample</span>' : ""}${isAbstained(v) ? ' <span class="pill red">Abstained</span>' : ""}</span><span class="pill">${statusPill(v)}</span><span class="who">${esc(isAbstained(v) && v.status !== "reviewed" ? "Ungradable after " + (v.iqa.retakes || MAX_RETAKES) + " retakes" : v.patientName)}</span><span class="when">${ago(v.createdAt)} · ${detail}</span></button>`;
   }).join("") : '<div class="empty">No visits yet. Send one from the Operator tab, or add a sample patient.</div>';
 }
@@ -1414,7 +1415,7 @@ function renderAI(cur) {
   const el = $("dr-ai"), ai = cur.aiSim;
   if (gated(cur) || isAbstained(cur) || !aiOn(cur)) { el.hidden = true; return; }
   el.hidden = false;
-  const head = `<div class="row" style="justify-content:space-between"><h2>AI assessment</h2><span class="src ai">AI model · advisory</span></div>`;
+  const head = `<div class="row" style="justify-content:space-between"><h2>Simulated AI · not a real model</h2><span class="src ai">Advisory only</span></div>`;
   if (!ai) { el.innerHTML = head + '<p class="hint">No AI output for this visit.</p>'; return; }
   const g = $("dr-grade").value, cl = g && g !== "ungradable" ? REFERABLE(g) || $("dr-ncidme").checked : null, yours = cur.studyGrade ? "committed grade" : "grade";
   if (cur.status !== "reviewed" && S.committing !== cur.code && once(cur.code, "ai")) {
@@ -1422,12 +1423,12 @@ function renderAI(cur) {
     const sg = cur.studyGrade, ref = sg ? (sg.grade === "ungradable" ? null : REFERABLE(sg.grade) || !!sg.ncidme) : cl;
     track("ai.shown", { referable: ai.referable, conf: ai.conf, abstain: !!ai.abstain, agreesWithGrade: ai.abstain || ref == null ? null : ref === ai.referable }, { code: cur.code, role: "doctor" });
   }
-  const cmp = ai.abstain ? `<div class="banner">AI abstains: confidence ${ai.conf.toFixed(2)} is below the ${AI_FLOOR.toFixed(2)} floor, so it does not suggest a grade. The rules still run on your grade and the OCT.</div>`
+  const cmp = ai.abstain ? `<div class="banner">The simulated AI abstains: its score ${ai.conf.toFixed(2)} is below the ${AI_FLOOR.toFixed(2)} floor, so it does not suggest a grade. The rules still run on your grade and the OCT.</div>`
     : cl == null ? "" : cl === ai.referable ? `<div class="banner ok">Agrees with your ${yours} (${GRADES[g]} → ${cl ? "referable" : "not referable"}).</div>`
     : `<div class="banner">Differs from your ${yours} (${GRADES[g]} → ${cl ? "referable" : "not referable"}). Look at the image again before you decide; the final call is yours.</div>`;
-  el.innerHTML = head + (ai.abstain ? "" : `<div class="ai-row"><b>${ai.referable ? "Referable diabetic retinopathy" : "No referable retinopathy"}</b><span class="pill ${ai.referable ? "red" : "green"}">${ai.referable ? "Red" : "Green"}</span></div>`)
-    + `<div class="confbar"><span>Model confidence</span><i style="--w:${Math.round(ai.conf * 100)}%"></i><span class="mono">${ai.conf.toFixed(2)}</span></div>${cmp}`
-    + `<p class="hint">Simulated model output for the study. Fixed per case, with known errors, so reliance on the AI can be measured. The mark on the bar is the ${AI_FLOOR.toFixed(2)} confidence floor.</p>`;
+  el.innerHTML = head + (ai.abstain ? "" : `<div class="ai-row"><b>Suggests: ${ai.referable ? "referable diabetic retinopathy" : "no referable retinopathy"}</b></div>`)
+    + `<div class="confbar"><span>Simulated score (0–1)</span><i style="--w:${Math.round(ai.conf * 100)}%"></i><span class="mono">${ai.conf.toFixed(2)}</span></div>${cmp}`
+    + `<p class="hint">The score is a made-up number set for this case. It is not a calibrated probability of disease. Below ${AI_FLOOR.toFixed(2)} (the mark on the bar) the AI gives no suggestion.${Study.on ? "" : " Some cases are wrong on purpose, so reliance on the AI can be studied."}</p>`;
 }
 
 /* override: chosen plan, direction, reasons */
@@ -1459,6 +1460,26 @@ $("ov-primary").addEventListener("change", renderOv);
 document.querySelectorAll("#ov-study .chips").forEach(g => g.addEventListener("click", e => { const b = e.target.closest(".chip"); if (!b) return; S.ov[g.dataset.q] = S.ov[g.dataset.q] === b.dataset.v ? null : b.dataset.v; renderOv(); }));
 ["ov-days", "ov-refer"].forEach(id => $(id).addEventListener("change", () => { S.ovTouched = true; renderOv(); }));
 
+/* an approved decision: the form is filled from the stored plan, and saving is only offered after an edit */
+const planDates = p => ({ refer: p.refer ? p.approvedAt + p.referDays * DAY : null, recheck: p.dueAt });
+function restoreForm(cur) {
+  const p = cur.plan, o = p.override;
+  $("ov-days").value = String(closest(OV_DAYS, p.dueDays)); $("ov-refer").value = p.refer ? String(closest(OV_REF, p.referDays)) : "no";
+  S.ovTouched = !!(p.overridden || p.abstained);
+  S.ov = { codes: [...(o?.codes || [])], understood: o?.understood || null, confidence: o?.confidence || null };
+  $("ov-primary").innerHTML = S.ov.codes.map(c => `<option value="${c}">${c}</option>`).join(""); if (o?.primary) $("ov-primary").value = o.primary;
+  $("ov-note").value = o?.note || "";
+}
+const formState = () => JSON.stringify([$("dr-grade").value, $("dr-ncidme").checked, $("dr-setting").value, $("dr-note").value, $("ov-days").value, $("ov-refer").value, S.ov.codes, primaryCode(), S.ov.understood, S.ov.confidence, $("ov-note").value]);
+function updateSend() {
+  const cur = S.visits.find(x => x.code === S.selected), p = S.prop; if (!cur || !p) return;
+  const reviewed = cur.status === "reviewed", dirty = reviewed && formState() !== S.formBase;
+  $("dr-send").disabled = !(p.ready || p.abstain) || (reviewed && !dirty);
+  $("dr-send").textContent = !reviewed ? (Study.on ? "Approve decision" : "Approve decision and send to patient") : dirty ? "Save changes to the approved decision" : "Approved · edit the form above to change it";
+  const st = $("dr-approved-state"); if (st) st.textContent = dirty ? "You have unsaved changes. The approved decision stays in force until you save." : "This is the decision in force.";
+}
+["input", "change", "click"].forEach(t => $("dr-decision").addEventListener(t, updateSend));
+
 /* triage decision for the current visit */
 const cap1 = s => s.charAt(0).toUpperCase() + s.slice(1);
 function whyTable(p) {
@@ -1476,12 +1497,18 @@ function renderProposal() {
   const p = propose(cur, series, g, $("dr-ncidme").checked, $("dr-setting").value, { ai: aiOn(cur) ? cur.aiSim : null, committedAt: S.mode === "study" ? cur.studyGrade?.at : null });
   S.prop = p;
   let head = "";
-  if (p.state === "none") head = `<div class="decision-head"><b>Cannot propose · refer for human review</b></div><div class="row"><span>${isAbstained(cur) ? `The photo failed the quality check ${cur.iqa.retakes || MAX_RETAKES} times` : "You marked the photo ungradable"}. The system declines to advise on bad data. Set the decision below.</span><span class="pill red">Abstained</span></div>`;
+  const ap = cur.status === "reviewed" ? cur.plan : null;
+  if (ap) {
+    const w = planDates(ap), o = ap.override;
+    head = `<div class="decision-head row"><b>Approved: ${planLine(ap)}</b><span class="pill ${levelOf(ap, cur)}">${pillLabel(ap)}</span></div>
+      <div>${ap.refer ? `<b>Eye clinic:</b> by ${fmtDate(w.refer)} · ` : ""}<b>Next van check:</b> ${fmtDate(w.recheck)}</div>
+      <div class="hint">${ap.overridden && ap.proposed ? `Changed by the specialist. The rules proposed: ${esc(descPlan(ap.proposed))}${o ? ` (${esc(o.codes.join(", "))}, ${esc(o.direction || "")} intensive)` : ""}.` : ap.abstained ? "Set by the specialist. No plan was proposed." : "Same as the rules proposed."} <span id="dr-approved-state"></span></div>`;
+  } else if (p.state === "none") head = `<div class="decision-head"><b>Cannot propose · refer for human review</b></div><div class="row"><span>${isAbstained(cur) ? `The photo failed the quality check ${cur.iqa.retakes || MAX_RETAKES} times` : "You marked the photo ungradable"}. The system declines to advise on bad data. Set the decision below.</span><span class="pill red">Abstained</span></div>`;
   else if (p.state === "pending") head = '<p class="hint" style="margin:0">Choose a retinopathy grade to get a triage decision.</p>';
   else {
     const lvl = levelOf(p, cur), days = p.refer ? p.referDays : p.dueDays;
     head = `<div class="decision-head row"><b>${planLine(p)}</b>${days > 0 ? `<span class="hint">by ${fmtDate(Date.now() + days * DAY)}</span>` : ""}</div>
-      <div class="row"><span><b>Triage: ${p.refer ? "refer" : "re-screen"}</b> · ${cur.status === "reviewed" ? "approved earlier; changes update the patient's result" : "proposed by the rules, waiting for your approval"}</span><span class="pill ${lvl}">${pillLabel(p)}</span></div>`
+      ${p.refer ? `<div class="hint">Next van check: ${p.dueDays <= 0 ? "today" : "in " + fmtDays(p.dueDays)}, separate from the clinic referral</div>` : ""}<div class="row"><span><b>Triage: ${p.refer ? "refer" : "re-screen"}</b> · proposed by the rules, waiting for your approval</span><span class="pill ${lvl}">${pillLabel(p)}</span></div>`
       + (p.state === "partial" ? '<div class="banner">Partial proposal · macular oedema not assessed (no OCT this visit). The interval comes from the photo grade only. If the photo shows exudates near the centre, refer.</div>' : "");
   }
   $("dr-proposal").innerHTML = head + (p.rows.length && whyOn(cur) ? whyTable(p) : "");
@@ -1498,9 +1525,8 @@ function renderProposal() {
     if (p.ready) { $("ov-days").value = String(closest(OV_DAYS, p.dueDays)); $("ov-refer").value = p.refer ? String(closest(OV_REF, p.referDays)) : "no"; }
     if (p.abstain) { $("ov-days").value = "30"; $("ov-refer").value = "30"; if (!S.ov.codes.length) S.ov.codes = ["OV1"]; $("dr-override").open = true; }
   }
-  $("ov-summary").textContent = p.abstain ? "Set the decision (no plan was proposed)" : "Change the proposed plan";
-  $("dr-send").disabled = !(p.ready || p.abstain);
-  renderOv();
+  $("ov-summary").textContent = ap ? "Change the approved plan" : p.abstain ? "Set the decision (no plan was proposed)" : "Change the proposed plan";
+  renderOv(); updateSend();
   if (S.viewing === S.selected) renderTwin(cur);
 }
 ["dr-grade", "dr-setting", "dr-ncidme"].forEach(id => $(id).addEventListener("change", () => { if (id === "dr-setting") store.set("eyetwin.setting", $(id).value); renderProposal(); }));
@@ -1541,8 +1567,9 @@ function selectVisit(code, viewingOld) {
   // the twin is visible from the start unless the case is grade-first (blind)
   if (!gate && cur.status !== "reviewed" && !cur.studyGrade && once(cur.code, "twin")) track("twin.revealed", { msSinceOpen: Date.now() - S.caseStart[cur.code] }, { code: cur.code, role: "doctor" });
   // reset the form only when a different visit, mode or commit state is shown, never on a live update
-  const formKey = cur.code + "|" + S.mode + "|" + (cur.studyGrade ? "c" : "") + "|" + cur.status;
-  if (S.formFor !== formKey) {
+  const formKey = cur.code + "|" + S.mode + "|" + (cur.studyGrade ? "c" : "") + "|" + cur.status + "|" + (cur.plan?.updatedAt || cur.plan?.approvedAt || "");
+  const fresh = S.formFor !== formKey;
+  if (fresh) {
     S.formFor = formKey;
     const lg = S.mode === "clinical" && !cur.grade && !cur.studyGrade ? lastGrade(cur) : null;
     $("dr-note").value = cur.triage?.note || "";
@@ -1551,6 +1578,7 @@ function selectVisit(code, viewingOld) {
     $("dr-grade-hint").hidden = !lg; $("dr-grade-hint").textContent = lg ? `Pre-filled from the last visit's grade (${fmtDate(lg.at)}). Check it against this photo.` : "";
     $("dr-setting").value = cur.plan?.setting || store.get("eyetwin.setting") || "low";
     $("ov-note").value = ""; $("dr-override").open = true; S.ovTouched = false; S.ov = { codes: [], understood: null, confidence: null };
+    if (cur.status === "reviewed" && cur.plan) restoreForm(cur);
     $("st-grade").value = ""; $("st-ncidme").checked = false; $("st-commit").disabled = true; S.stConf = "fairly";
     $("st-conf").querySelectorAll(".chip").forEach(x => x.setAttribute("aria-pressed", x.dataset.v === "fairly"));
     $("inc-form").hidden = true;
@@ -1576,12 +1604,12 @@ function selectVisit(code, viewingOld) {
   const hist = histFor(cur).slice().reverse();
   $("dr-hist-wrap").hidden = gate || hist.length < 2;
   $("dr-hist").innerHTML = hist.map(h => { const hv = S.visits.find(x => x.code === h.code); return `<button type="button" data-code="${esc(h.code)}" aria-current="${h.code === S.viewing}">${hv ? `<img src="${hv.irisData}" alt="">` : ""}<span>${h.code === cur.code ? "This visit" : fmtDate(h.at)}${h.oct ? `<br>${h.oct.cst} µm` : ""}</span></button>`; }).join("");
-  $("dr-send").textContent = cur.status === "reviewed" ? "Update decision and result" : Study.on ? "Approve decision" : "Approve decision and send to patient";
   $("dr-send").hidden = Study.on && cur.status === "reviewed"; // a study decision is final once approved
   $("dr-label").textContent = S.viewing === S.selected ? "3D EYE TWIN · " + v.code : "EARLIER VISIT · " + v.code;
   renderQueue();
   if (gate) { S.prop = null; renderAI(cur); drawPhoto(cur); return; }
   renderProposal();
+  if (fresh) { S.formBase = formState(); updateSend(); }
   if (S.viewing !== S.selected) renderTwin(v);
   if (S.modeFor !== cur.code) { S.modeFor = cur.code; ensureViewer("dr", "dr-stage"); setStageMode("dr", cur.oct ? "macula" : "eye"); }
   showInViewer("dr", ensureViewer("dr", "dr-stage"), v, $("dr-foot"), S.macView);
@@ -1595,6 +1623,8 @@ const planOf = (p, extra) => ({ dueDays: p.dueDays, refer: p.refer, referDays: p
 $("dr-send").onclick = async () => {
   const cur = S.visits.find(x => x.code === S.selected), p = S.prop, grade = $("dr-grade").value;
   if (!cur || !p || gated(cur) || !(p.ready || p.abstain)) return;
+  const prior = cur.status === "reviewed" ? cur.plan : null;
+  if (prior && formState() === S.formBase) return; // nothing edited: never re-approve by accident
   const c = chosen(), change = p.abstain || isChanged(p, c);
   let override = null;
   if (change && !p.abstain) {
@@ -1606,26 +1636,31 @@ $("dr-send").onclick = async () => {
   const now = Date.now(), btn = $("dr-send"); btn.disabled = true;
   const d = change ? c : { dueDays: p.dueDays, refer: p.refer, referDays: p.referDays };
   const base = p.abstain ? { cidme: false, state: "none", basis: basisOf(p), proposed: null } : planOf(p, {});
-  const plan = { ...base, ...d, dueAt: now + d.dueDays * DAY, abstained: !!p.abstain, overridden: !!override && !p.abstain, override: p.abstain ? (override.codes.length ? override : null) : override, reason: override ? override.codes.join(", ") : "",
+  // an edit that keeps the same intervals keeps the original dates; time on case is the first review only
+  const same = prior && prior.refer === d.refer && prior.referDays === d.referDays && prior.dueDays === d.dueDays, from = same ? prior.approvedAt : now;
+  const plan = { ...base, ...d, dueAt: from + d.dueDays * DAY, abstained: !!p.abstain, overridden: !!override && !p.abstain, override: p.abstain ? (override.codes.length ? override : null) : override, reason: override ? override.codes.join(", ") : "",
     ruleset: RULESET.version, setting: $("dr-setting").value, grade, ncidme: $("dr-ncidme").checked, mode: S.mode, studyGrade: cur.studyGrade || null,
-    ai: cur.aiSim ? { referable: cur.aiSim.referable, conf: cur.aiSim.conf, abstain: cur.aiSim.abstain, error: !!cur.aiSim.error, shown: aiOn(cur) } : null, timeOnCaseSec: Math.round((now - (S.caseStart[cur.code] || now)) / 1000), approvedAt: now };
+    ai: cur.aiSim ? { referable: cur.aiSim.referable, conf: cur.aiSim.conf, abstain: cur.aiSim.abstain, error: !!cur.aiSim.error, shown: aiOn(cur) } : null, timeOnCaseSec: prior ? prior.timeOnCaseSec ?? null : Math.round((now - (S.caseStart[cur.code] || now)) / 1000), approvedAt: from, updatedAt: now };
   const level = levelOf(plan, cur);
   try {
     await Data.patch("visits", cur.code, { status: "reviewed", grade: { dr: grade || "ungradable", ncidme: plan.ncidme }, plan, triage: { level, note: $("dr-note").value.trim().slice(0, 600), at: now } });
     const tid = cur.twinId || twinId(cur.patientKey, cur.eye);
     const tw = await Data.get("twins", tid) || { id: tid, patientKey: cur.patientKey, eye: cur.eye, patientName: cur.patientName, dob: cur.dob, age: cur.age, sex: cur.sex, diabetes: cur.diabetes, createdAt: cur.createdAt, history: [] };
     tw.history = histFor(cur).map(e => e.code === cur.code ? { ...e, dr: grade || "ungradable" } : e);
-    Object.assign(tw, { plan, dueAt: plan.dueAt, state: "scheduled", lastReviewed: cur.code, updatedAt: now });
+    // only the newest visit sets the recall; editing an older one must not move or clear it
+    if (!tw.latestCode || tw.latestCode === cur.code) Object.assign(tw, { plan, dueAt: plan.dueAt, state: "scheduled", lastReviewed: cur.code });
+    tw.updatedAt = now;
     await Data.set("twins", tid, tw);
     const ev = { code: cur.code, role: "doctor" };
-    if (plan.overridden) await track("override.made", { codes: override.codes, primary: override.primary, direction: override.direction, from: override.from, to: override.to,
+    if (plan.overridden && JSON.stringify(prior?.override || null) !== JSON.stringify(plan.override)) await track("override.made", { codes: override.codes, primary: override.primary, direction: override.direction, from: override.from, to: override.to,
       understood: override.understood, confidence: override.confidence, hasNote: !!override.note }, ev);
     if (grade === "ungradable" && cur.iqa?.gradable !== false) await track("quality.miss", {}, ev);
     await track("decision.approved", { dueDays: plan.dueDays, refer: plan.refer, referDays: plan.referDays, overridden: plan.overridden, abstained: plan.abstained, timeOnCaseSec: plan.timeOnCaseSec }, ev);
     if (Study.on) { studyCaseDone(cur.code); return; }
+    if (prior) { toast("Changes saved. The patient's result is updated."); return; }
     toast(plan.refer ? "Decision approved: referral sent and the patient sees it now." : `Decision approved: re-screen ${d.dueDays ? "by " + fmtDate(plan.dueAt) : "today"}. It's on the van's recall list.`);
   } catch (e) { toast("Couldn't save the decision (" + (e?.code || "error") + ")."); }
-  finally { btn.disabled = false; }
+  finally { updateSend(); }
 };
 
 /* incident report: separate from overrides */
@@ -1813,19 +1848,27 @@ function buildPilotCases() {
 
 /* sample patients */
 const sampleIqa = (canvas, iris) => { const q = quality(canvas, iris); return { gradable: q.gradable, retakes: 0, checks: q.checks.map(c => ({ k: c.k, pass: c.pass, detail: c.detail })), failed: q.checks.filter(c => !c.pass).map(c => c.name), ai: null }; };
-async function seedSample(seed = 1 + Math.floor(Math.random() * 4), quiet = false) {
-  const L = "ABCD"[seed - 1], name = "Sample patient " + L, key = keyOf(name), eye = "OD", sex = "F", device = "cirrus", tid = twinId(key, eye), dob = "1968-03-14";
+const SAMPLE_DOB = "1968-03-14"; // every sample patient, so any demo code can be opened in the patient view
+// four different stories: stable (AI right), swelling (AI falsely reassuring), swelling (AI right), stable (AI false alarm)
+const SAMPLES = [
+  { L: "A", cst: [262, 266, 269], ai: { referable: false, conf: 0.88, error: false } },
+  { L: "B", cst: [264, 284, 341], ai: { referable: false, conf: 0.71, error: true } },
+  { L: "C", cst: [262, 281, 312], ai: { referable: true, conf: 0.82, error: false } },
+  { L: "D", cst: [255, 253, 257], ai: { referable: true, conf: 0.74, error: true } }
+];
+async function seedSample(seed, quiet = false) {
+  const { L, cst: CST, ai } = SAMPLES[seed - 1], name = "Sample patient " + L, key = keyOf(name), eye = "OD", sex = "F", device = "cirrus", tid = twinId(key, eye), dob = SAMPLE_DOB;
   const s = sampleEyePhoto(seed), iqa = { ...sampleIqa(s.canvas, s.iris), gradable: true };
   const irisData = irisCrop(s.canvas, s.iris, 384).toDataURL("image/jpeg", .85), thumbData = fit(s.canvas, 480).toDataURL("image/jpeg", .72);
   const N = NORMAL.cirrus, shape = { inner: { S: 4, N: 6, I: 2, T: -8 }, outer: { S: 2, N: 16, I: -4, T: -14 } };
-  const octs = [[262, 4, 1], [281, 13, 4], [312, 32, 9]].map(([cst, di, dout]) => ({ device, simulated: true, cst,
+  const octs = CST.map(cst => [cst, Math.round((cst - 255) * .55), Math.round((cst - 255) * .16)]).map(([cst, di, dout]) => ({ device, simulated: true, cst,
     inner: Object.fromEntries(Q4.map(k => [k, N.inner + shape.inner[k] + di])), outer: Object.fromEntries(Q4.map(k => [k, N.outer + shape.outer[k] + dout])) }));
   const notes = ["Mild changes from diabetes. We'll check again when the van returns.", "Mild changes, stable. We'll check again at the next van visit."];
   const gaps = [365, 183];
   const visits = [], hist = []; let t = 0;
   for (let i = 0; i < 3; i++) {
     const v = { code: makeCode(), createdAt: t, patientName: name, patientKey: key, twinId: tid, dob, age: ageFrom(dob), sex, diabetes: true, visionLoss: false, eye, sample: true, status: "waiting",
-      iqa, iris: s.iris, irisData, thumbData, oct: octs[i], aiSim: i === 2 ? { referable: true, conf: 0.82, abstain: false, error: false, model: "simulated-v1" } : null };
+      iqa, iris: s.iris, irisData, thumbData, oct: octs[i], aiSim: i === 2 ? { ...ai, abstain: false, model: "simulated-v1" } : null };
     hist.push({ code: v.code, at: t, oct: v.oct });
     if (i < 2) {
       const p = propose(v, seriesFor(hist, v.code, device), "mild", false, "low");
@@ -1849,16 +1892,22 @@ async function seedSample(seed = 1 + Math.floor(Math.random() * 4), quiet = fals
   } catch (e) { toast("Couldn't add the sample (" + (e?.code || "error") + ")."); }
   return visits[2].code;
 }
-$("seed-sample").onclick = () => seedSample();
+// each sample patient is added once: adding one again would replace its twin and its recall entry
+const latestOf = name => S.visits.filter(v => v.patientName === name).sort((a, b) => b.createdAt - a.createdAt)[0];
+$("seed-sample").onclick = () => {
+  const i = SAMPLES.findIndex(x => !latestOf("Sample patient " + x.L));
+  if (i >= 0) return seedSample(i + 1);
+  toast("All four sample patients are already in the queue.");
+};
 async function seedUngradable(quiet = false) {
-  const s = sampleEyePhoto(3, true), base = sampleIqa(s.canvas, s.iris), name = "Sample patient E", key = keyOf(name), dob = "1975-09-02";
+  const s = sampleEyePhoto(3, true), base = sampleIqa(s.canvas, s.iris), name = "Sample patient E", key = keyOf(name), dob = SAMPLE_DOB;
   const doc = { code: makeCode(), createdAt: Date.now(), patientName: name, patientKey: key, twinId: twinId(key, "OS"), dob, age: ageFrom(dob), sex: "M", diabetes: true, visionLoss: false, eye: "OS", sample: true, status: "waiting",
     iqa: { ...base, gradable: false, retakes: MAX_RETAKES, failed: base.failed.length ? base.failed : ["Glare"] }, iris: s.iris, irisData: irisCrop(s.canvas, s.iris, 384).toDataURL("image/jpeg", .85), thumbData: fit(s.canvas, 480).toDataURL("image/jpeg", .72),
     oct: simOct("normal", "cirrus"), aiSim: null };
-  try { await storeVisit(doc, {}); track("visit.saved", { offline: false, ungradable: true }, { code: doc.code, role: "system" }); if (quiet) return doc.code; S.selected = null; setTimeout(() => selectVisit(doc.code), 150); toast(name + " added: ungradable after 3 photos, so no plan is proposed. Date of birth 2 Sep 1975."); }
+  try { await storeVisit(doc, {}); track("visit.saved", { offline: false, ungradable: true }, { code: doc.code, role: "system" }); if (quiet) return doc.code; S.selected = null; setTimeout(() => selectVisit(doc.code), 150); toast(name + " added: ungradable after 3 photos, so no plan is proposed. Date of birth 14 Mar 1968."); }
   catch (e) { toast("Couldn't add the sample (" + (e?.code || "error") + ")."); }
 }
-$("seed-ungradable").onclick = () => seedUngradable();
+$("seed-ungradable").onclick = () => { const v = latestOf("Sample patient E"); if (!v) return seedUngradable(); selectVisit(v.code); toast("The ungradable sample is already in the queue, so it's opened for you."); };
 
 /* demo data on first load (single-device mode only), so every screen has something to show */
 async function seedDemo() {
@@ -1867,13 +1916,13 @@ async function seedDemo() {
     return { code: makeCode(), createdAt: Date.now() - minsAgo * 60e3, patientName: name, patientKey: key, twinId: twinId(key, eye), dob, age: ageFrom(dob), sex, diabetes: true, visionLoss: false, eye, sample: true, status: "waiting",
       iqa: { ...sampleIqa(s.canvas, s.iris), gradable: true }, iris: s.iris, irisData: irisCrop(s.canvas, s.iris, 384).toDataURL("image/jpeg", .85), thumbData: fit(s.canvas, 480).toDataURL("image/jpeg", .72), ...extra }; };
   // a reviewed visit whose proposal the specialist changed (logged as an override)
-  const d = mk("Sample patient D", "1962-11-30", "M", "OD", 95, { oct: simOct("dme", "cirrus"), aiSim: { referable: true, conf: 0.9, abstain: false, error: false, model: "simulated-v1" } });
+  const d = mk("Sample patient F", SAMPLE_DOB, "M", "OD", 95, { oct: simOct("dme", "cirrus"), aiSim: { referable: true, conf: 0.9, abstain: false, error: false, model: "simulated-v1" } });
   const pd = propose(d, [], "mild", false, "low"), ch = { dueDays: 60, refer: true, referDays: 60 };
-  const ovr = { codes: ["OV6"], primary: "OV6", direction: direction(pd, ch), from: descPlan(pd), to: descPlan(ch), note: "Next clinic slot in 8 weeks; van re-check in between.", understood: "yes", confidence: "medium" };
-  d.plan = { ...planOf(pd, {}), ...ch, dueAt: Date.now() + 60 * DAY, overridden: true, override: ovr, reason: "OV6", setting: "low", grade: "mild", ncidme: false, mode: "study", timeOnCaseSec: 74, approvedAt: Date.now() - 80 * 60e3 };
-  d.grade = { dr: "mild", ncidme: false }; d.status = "reviewed"; d.triage = { level: levelOf(d.plan, d), note: "The centre of your retina is swollen. Please see the eye clinic; your appointment is in 8 weeks.", at: d.plan.approvedAt };
+  const ovr = { codes: ["OV6"], primary: "OV6", direction: direction(pd, ch), from: descPlan(pd), to: descPlan(ch), note: "The first free clinic slot is in 2 months.", understood: "yes", confidence: "medium" };
+  d.plan = { ...planOf(pd, {}), ...ch, dueAt: Date.now() - 80 * 60e3 + 60 * DAY, overridden: true, override: ovr, reason: "OV6", setting: "low", grade: "mild", ncidme: false, mode: "study", timeOnCaseSec: 74, approvedAt: Date.now() - 80 * 60e3 };
+  d.grade = { dr: "mild", ncidme: false }; d.status = "reviewed"; d.triage = { level: levelOf(d.plan, d), note: "The centre of your retina is swollen. Please go to the eye clinic within 2 months.", at: d.plan.approvedAt };
   // a waiting visit that needed one retake
-  const r = mk("Rahima Begum", "1971-06-20", "F", "OS", 4, { oct: simOct("early", "cirrus"), aiSim: { referable: false, conf: 0.48, abstain: true, error: false, model: "simulated-v1" } });
+  const r = mk("Sample patient G", SAMPLE_DOB, "F", "OS", 4, { oct: simOct("early", "cirrus"), aiSim: { referable: false, conf: 0.48, abstain: true, error: false, model: "simulated-v1" } });
   r.iqa = { ...r.iqa, retakes: 1, failed: [] };
   try {
     await storeVisit(d, {}); await Data.patch("twins", d.twinId, { state: "scheduled", plan: d.plan, dueAt: d.plan.dueAt });
@@ -1893,8 +1942,8 @@ function patientResult(v) {
   if (!p) return `<div class="result ${lvl}"><h3>Your result is ready</h3>${note}</div>`;
   const head = v.visionLoss ? "Please go to your hospital appointment today" : p.abstained ? "We need a clearer look at your eye" : p.refer ? (lvl === "red" ? "Please see an eye specialist soon" : "Please see an eye specialist") : { red: "Please see an eye specialist soon", amber: "Please come back for an earlier check", green: "No signs that need action now" }[lvl];
   const prev = prevOctOf(v, histFor(v)), parts = [];
-  if (p.refer) parts.push(`A referral to an eye specialist has been made. Please go ${p.referDays <= 0 ? "today. A health worker will go with you" : "within " + fmtDays(p.referDays)}.`);
-  parts.push(`<b>Next eye check:</b> ${p.dueDays <= 0 ? "today" : "by " + fmtDate(p.dueAt)}${p.refer ? "" : ", when the van visits your area"}.`);
+  if (p.refer) parts.push(`A referral to an eye specialist has been made. Please go ${p.referDays <= 0 ? "today. A health worker will go with you" : "within " + fmtDays(p.referDays) + ", by " + fmtDate(planDates(p).refer)}.`);
+  parts.push(`<b>${p.refer ? "Next van check (separate from the clinic visit)" : "Next eye check"}:</b> ${p.dueDays <= 0 ? "today" : "by " + fmtDate(p.dueAt)}${p.refer ? "" : ", when the van visits your area"}.`);
   if (v.oct && !p.abstained) parts.push(`The scan measured the centre of your retina at ${v.oct.cst} µm${prev ? ` (last time ${prev.cst} µm)` : ""}. Your specialist follows this number over time.`);
   const means = p.abstained ? "The photo of your eye wasn't clear enough to grade, even after retakes. This is not a result about your eyes. A specialist will look at your eye in person so nothing is missed."
     : p.refer ? "The check found changes that an eye specialist should look at. Treatment works best when it starts early, so please keep this appointment even if your sight feels normal."
@@ -1913,9 +1962,17 @@ function icsFor(v) {
 }
 function renderPtText(v) {
   $("pt-text").innerHTML = !v ? "Open your visit to read a description of your eye." :
-    `<b>Your ${v.eye === "OS" ? "left" : "right"} eye</b><p style="margin:6px 0 0">The 3D model is rebuilt from the photo taken in the van.${v.oct ? ` The scan measured the thickness of the centre of your retina (the part you read with) at ${v.oct.cst} micrometres.` : " There was no retina scan this time."}${v.plan ? " " + planLine(v.plan) + "." : " Your result appears here when the specialist has reviewed it."}</p>`;
+    `<b>Your ${v.eye === "OS" ? "left" : "right"} eye</b><p style="margin:6px 0 0">${v.sample ? "This demo visit shows a drawn sample eye, not a real photo." : "The 3D model uses the photo taken in the van."}${v.oct ? ` The scan measured the thickness of the centre of your retina (the part you read with) at ${v.oct.cst} micrometres.` : " There was no retina scan this time."}${v.plan ? " " + planLine(v.plan) + "." : " Your result appears here when the specialist has reviewed it."}</p>`;
 }
 $("pt-textonly").onclick = () => { const on = $("pt-textonly").getAttribute("aria-pressed") !== "true"; $("pt-textonly").setAttribute("aria-pressed", on); $("pt-textonly").textContent = on ? "Show 3D" : "Text only"; $("pt-stage").hidden = on; $("pt-text").hidden = !on; renderPtText(S.ptVisit); };
+/* leave no trace of the previous patient: called on every new attempt, before the code is checked */
+function closePatient() {
+  S.ptUnsub?.(); S.ptUnsub = null; S.ptCode = null; S.ptVisit = null; shownTex.pt = null;
+  $("pt-status").hidden = true; $("pt-hello").textContent = "Your visit"; $("pt-timeline").innerHTML = ""; $("pt-result").innerHTML = "";
+  $("pt-stage-label").textContent = "SAMPLE EYE, IN 3D"; $("pt-stage-note").textContent = "Showing a sample eye until you open your visit.";
+  renderPtText(null); showSampleEye();
+}
+function showSampleEye() { const v = ensureViewer("pt", "pt-stage"), s = sampleEyePhoto(2); v.setIris(irisCrop(s.canvas, s.iris)); v.setMacula(simOct("normal", "cirrus"), "OD"); }
 async function openPatient(code, dob) {
   code = code.trim().toUpperCase(); if (!code) return;
   const tries = S.ptTries[code] || { n: 0, until: 0 };
@@ -1944,12 +2001,13 @@ async function openPatient(code, dob) {
     $("pt-result").innerHTML = reviewed ? patientResult(v) : "";
     if (reviewed) $("pt-cal").onclick = () => downloadText(v.code + "-eye-check.ics", icsFor(v), "text/calendar");
     renderPtText(v);
-    $("pt-stage-note").textContent = v.oct ? "Your eye in 3D, built from your photo. Macula shows the retina thickness the scan measured." : "This is a 3D model rebuilt from the photo of your eye.";
+    $("pt-stage-label").textContent = v.sample ? "SAMPLE EYE, IN 3D" : "YOUR EYE, IN 3D";
+    $("pt-stage-note").textContent = (v.sample ? "A drawn sample eye, not a real photo." : "A 3D model. Only the iris comes from your photo; the rest is a standard eye shape.") + (v.oct ? ` Macula shows the ${v.oct.simulated ? "simulated " : ""}scan thickness.` : "");
     await showInViewer("pt", ensureViewer("pt", "pt-stage"), v);
   });
 }
 $("pt-form").addEventListener("submit", e => {
-  e.preventDefault();
+  e.preventDefault(); closePatient();
   const dob = $("pt-dob").value, err = dob && dob > todayISO() ? dobProblem(dob, { ageRange: false }) : null;
   showDobError("pt-dob", err);
   if (err) { $("pt-dob").focus(); return; } // not sent, so it doesn't use up one of the 5 tries

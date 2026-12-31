@@ -192,7 +192,7 @@ ok("patient: correct code + DOB opens the result", !!opened, opened || "");
 await page.screenshot({ path: `${SHOTS}/3-patient.png` });
 ok("patient view: no horizontal scroll at 400 px", await (async () => { await page.setViewportSize({ width: 400, height: 800 }); await page.waitForTimeout(300); const r = await noHScroll(page); await page.setViewportSize({ width: 1280, height: 900 }); return r; })());
 ok("patient: a sample eye is not called the patient's photo", !(await page.textContent("#pt-stage-note")).includes("from your photo") && (await page.textContent("#pt-stage-label")).startsWith("SAMPLE"));
-await page.fill("#pt-code", "HR-WRONG"); await page.click("#pt-form button[type=submit]"); await page.waitForTimeout(400);
+await page.fill("#pt-code", "ET-WRONG"); await page.click("#pt-form button[type=submit]"); await page.waitForTimeout(400);
 ok("patient: a failed attempt clears the previous patient", !(await page.isVisible("#pt-status")) && !(await page.textContent("#pt-result")).trim() && (await page.textContent("#pt-hello")) === "Your visit" && (await page.textContent("#pt-stage-note")).includes("until you open your visit"));
 f = await exportFiles(page); ev = JSON.parse(f["events.json"]).events.filter(e => e.type === "portal.opened");
 ok("events: portal.opened wrong_dob ×4, locked, ok", ev.filter(e => e.payload.reason === "wrong_dob").length >= 4 && ev.some(e => e.payload.reason === "locked") && ev.some(e => e.payload.ok === true && e.role === "patient"), ev.map(e => e.payload.reason || "ok").join(","));

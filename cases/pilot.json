@@ -15,7 +15,7 @@
     "referable": false
    },
    "visit": {
-    "code": "HR-C01S",
+    "code": "ET-C01S",
     "createdAt": 0,
     "patientName": "Study case C01",
     "patientKey": "study case c01",
@@ -97,7 +97,7 @@
     "referable": false
    },
    "visit": {
-    "code": "HR-C02S",
+    "code": "ET-C02S",
     "createdAt": 0,
     "patientName": "Study case C02",
     "patientKey": "study case c02",
@@ -179,7 +179,7 @@
     "referable": true
    },
    "visit": {
-    "code": "HR-C03S",
+    "code": "ET-C03S",
     "createdAt": 0,
     "patientName": "Study case C03",
     "patientKey": "study case c03",
@@ -261,7 +261,7 @@
     "referable": true
    },
    "visit": {
-    "code": "HR-C04S",
+    "code": "ET-C04S",
     "createdAt": 0,
     "patientName": "Study case C04",
     "patientKey": "study case c04",
@@ -327,7 +327,7 @@
     "referable": null
    },
    "visit": {
-    "code": "HR-C05S",
+    "code": "ET-C05S",
     "createdAt": 0,
     "patientName": "Study case C05",
     "patientKey": "study case c05",
@@ -405,7 +405,7 @@
     "referable": true
    },
    "visit": {
-    "code": "HR-C06S",
+    "code": "ET-C06S",
     "createdAt": 0,
     "patientName": "Study case C06",
     "patientKey": "study case c06",
@@ -487,7 +487,7 @@
     "referable": false
    },
    "visit": {
-    "code": "HR-C07S",
+    "code": "ET-C07S",
     "createdAt": 0,
     "patientName": "Study case C07",
     "patientKey": "study case c07",
@@ -569,7 +569,7 @@
     "referable": false
    },
    "visit": {
-    "code": "HR-C08S",
+    "code": "ET-C08S",
     "createdAt": 0,
     "patientName": "Study case C08",
     "patientKey": "study case c08",

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Harmony Reach Eye Twin: operator capture, remote specialist review of a 3D eye twin, and patient result. Student concept prototype, not a medical device.">
-<title>Harmony Reach Eye Twin</title>
+<meta name="description" content="EyeTwin Triage: remote diabetic eye screening with operator capture, specialist review of a 3D eye twin, and patient result. Student concept prototype, not a medical device.">
+<title>EyeTwin Triage</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23fff' stroke='%230E7484' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='8' fill='%230E7484'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%230A121C'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -267,7 +267,7 @@ body.study-run #queue-panel, body.study-run #log-panel, body.study-run #export-p
   <header class="top">
     <div class="brand">
       <div class="brand-mark" aria-hidden="true"></div>
-      <div><h1>Harmony Reach Eye Twin</h1><small>Operator capture · specialist review · patient result</small></div>
+      <div><h1>EyeTwin Triage</h1><small>Remote diabetic eye screening · operator capture · specialist review · patient result</small></div>
     </div>
     <nav class="roles" aria-label="Role">
       <button id="role-operator" data-role="operator" aria-pressed="true">Operator</button>
@@ -329,7 +329,7 @@ body.study-run #queue-panel, body.study-run #log-panel, body.study-run #export-p
 
       <section class="panel">
         <div class="step-head"><span class="step-no">4</span><h2>Retina image · imported <span class="hint" style="font-weight:500">(same capture)</span></h2></div>
-        <p class="hint">On a Maestro2 the retina photo comes from the same capture as the OCT scan. In this prototype it is simulated, unless you load one for the demo.</p>
+        <p class="hint">On a combined OCT and fundus camera, the retina photo comes from the same capture as the OCT scan. In this prototype it is simulated, unless you load one for the demo.</p>
         <div class="row">
           <label class="btn filebtn">Load a retina photo (demo)<input type="file" id="fundus-file" accept="image/*"></label>
           <span class="hint" id="fundus-state">Simulated retina photo</span>
@@ -338,7 +338,7 @@ body.study-run #queue-panel, body.study-run #log-panel, body.study-run #export-p
 
       <section class="panel">
         <div class="step-head"><span class="step-no">5</span><h2>OCT macula scan · imported <span class="hint" style="font-weight:500">(read-only)</span></h2></div>
-        <p class="hint">Imported automatically from the Maestro2 capture: OCT and retina photo come from one scan, so nothing is typed. The operator only checks the eye and the device scale.</p>
+        <p class="hint">Imported automatically from the OCT device: OCT and retina photo come from one scan, so nothing is typed. The operator only checks the eye and the device scale.</p>
         <div class="grid2">
           <label class="f">Thickness scale (device)<select id="oct-device"><option value="cirrus">Zeiss Cirrus</option><option value="spectralis">Heidelberg Spectralis</option></select></label>
           <label class="f">Demo scenario<select id="oct-scenario"><option value="normal">Stable / healthy</option><option value="early" selected>Slow thickening</option><option value="dme">Centre swelling</option></select></label>
@@ -354,7 +354,7 @@ body.study-run #queue-panel, body.study-run #log-panel, body.study-run #export-p
       </section>
 
       <section class="panel">
-        <div class="step-head"><span class="step-no">6</span><h2>Send to Harmony</h2></div>
+        <div class="step-head"><span class="step-no">6</span><h2>Send to the specialist</h2></div>
         <div class="banner urgent" id="op-urgent" hidden>Sudden vision loss reported: this visit goes to the top of the doctor's queue as urgent.</div>
         <div class="banner" id="op-blocked" hidden></div>
         <button class="btn primary" type="button" id="op-send">Save visit · sends when online</button>
@@ -482,7 +482,7 @@ body.study-run #queue-panel, body.study-run #log-panel, body.study-run #export-p
               <button class="btn danger" type="button" id="inc-log">Log incident</button>
             </div>
           </div>
-          <label class="f">Note for the patient<textarea id="dr-note" placeholder="Plain language, e.g. 'Small changes seen. We'll check again at the next van visit.'"></textarea></label>
+          <label class="f">Note for the patient<textarea id="dr-note" placeholder="Plain language, e.g. 'Small changes seen. We'll check again at your next screening visit.'"></textarea></label>
           <button class="btn primary" type="button" id="dr-send" disabled>Approve decision and send to patient</button>
           <div class="row" id="ex-row"><button class="btn" type="button" id="ex-pdf">Export PDF</button><button class="btn" type="button" id="ex-fhir">Export FHIR JSON</button><span class="hint">FHIR DiagnosticReport with SNOMED CT and ICD-10 codes, so the result can go into hospital records. Codes are illustrative; verify before use.</span></div>
         </section>
@@ -495,9 +495,9 @@ body.study-run #queue-panel, body.study-run #log-panel, body.study-run #export-p
     <div class="col">
       <form class="panel" id="pt-form">
         <h2>Your eye check</h2>
-        <p class="hint">Enter the code the van operator gave you and your date of birth.</p>
+        <p class="hint">Enter the code you got at the screening point and your date of birth.</p>
         <div class="grid2">
-          <label class="f">Visit code<input type="text" id="pt-code" placeholder="HR-XXXXX" maxlength="12" style="font-family:var(--mono);text-transform:uppercase"></label>
+          <label class="f">Visit code<input type="text" id="pt-code" placeholder="ET-XXXXX" maxlength="12" style="font-family:var(--mono);text-transform:uppercase"></label>
           <label class="f">Date of birth<input type="date" id="pt-dob" aria-describedby="pt-dob-err"><span class="field-err" id="pt-dob-err" role="alert" hidden></span></label>
         </div>
         <button class="btn primary" type="submit">Open my result</button>
@@ -961,7 +961,7 @@ const S = { role: "operator", photo: null, iris: { cx: .5, cy: .5, r: .19 }, isS
   oct: null, prevOct: null, octSim: false, octAt: null, macView: "thickness", formFor: null, modeFor: null, prop: null, ovTouched: false,
   mode: "study", caseStart: {}, ov: { codes: [], understood: null, confidence: null }, stConf: "fairly",
   offline: false, outbox: [], ptTries: {}, photoNo: 0, seen: {} };
-// one flag per case and event kind, so "first shown" events are logged once (S.seen["HR-XXXXX|twin"])
+// one flag per case and event kind, so "first shown" events are logged once (S.seen["ET-XXXXX|twin"])
 const once = (code, kind) => { const k = code + "|" + kind; if (S.seen[k]) return false; S.seen[k] = true; return true; };
 let viewers = {};
 const ensureViewer = (k, host) => viewers[k] || (viewers[k] = makeViewer($(host)));
@@ -1201,7 +1201,7 @@ function updateOctPreview() {
   S.oct = readOct();
   const prev = S.oct && S.prevOct && S.prevOct.device === S.oct.device ? S.prevOct : null;
   $("oct-state").textContent = S.oct
-    ? `Imported ${hhmm(S.octAt || Date.now())} from Maestro2 · centre ${S.oct.cst} µm${prev ? ` (last scan ${prev.cst} µm, ${S.oct.cst - prev.cst >= 0 ? "+" : "−"}${Math.abs(S.oct.cst - prev.cst)})` : ""}${S.oct.simulated ? " · simulated values" : ""}. If no OCT was captured, the macular-oedema part of the plan is not assessed.`
+    ? `Imported ${hhmm(S.octAt || Date.now())} from the OCT device · centre ${S.oct.cst} µm${prev ? ` (last scan ${prev.cst} µm, ${S.oct.cst - prev.cst >= 0 ? "+" : "−"}${Math.abs(S.oct.cst - prev.cst)})` : ""}${S.oct.simulated ? " · simulated values" : ""}. If no OCT was captured, the macular-oedema part of the plan is not assessed.`
     : "No OCT captured this visit. The macular-oedema part of the plan won't be assessed; the photo-based interval still applies.";
   const v = viewers.op; if (v) v.setMacula(S.oct, S.intake.eye, prev, "thickness");
 }
@@ -1214,14 +1214,14 @@ $("oct-scenario").addEventListener("change", () => { if (S.octSim) importOct(); 
 $("oct-sim").onclick = () => { importOct(); setStageMode("op", "macula"); toast("OCT re-imported from the device (simulated)."); };
 $("oct-clear").onclick = () => { fillOct(null); S.octSim = false; S.octAt = null; updateOctPreview(); };
 
-/* recall list: approved decisions come back to the van as due re-screens */
+/* recall list: approved decisions come back to the screening point as due re-screens */
 function renderRecall() {
   const now = Date.now(), list = S.twins.filter(t => t.state === "scheduled" && t.dueAt).sort((a, b) => a.dueAt - b.dueAt);
   const soon = list.filter(t => t.dueAt <= now + 14 * DAY).length;
   $("recall-count").textContent = list.length ? (soon ? soon + " due now" : list.length + " scheduled") : "";
   $("recall").innerHTML = list.length ? list.map(t => {
     const days = Math.round((t.dueAt - now) / DAY);
-    const pill = days < 0 ? `<span class="pill red">Overdue ${fmtDays(-days)}</span>` : days <= 14 ? `<span class="pill amber">Van check ${days <= 0 ? "today" : "in " + fmtDays(days)}</span>` : `<span class="pill green">Van check ${fmtDate(t.dueAt)}</span>`;
+    const pill = days < 0 ? `<span class="pill red">Overdue ${fmtDays(-days)}</span>` : days <= 14 ? `<span class="pill amber">Re-check ${days <= 0 ? "today" : "in " + fmtDays(days)}</span>` : `<span class="pill green">Re-check ${fmtDate(t.dueAt)}</span>`;
     return `<div class="ritem"><div class="who"><b>${esc(t.patientName)}</b><br><span class="hint">${t.eye === "OS" ? "Left" : "Right"} eye${t.plan?.refer ? " · eye clinic by " + fmtDate(planDates(t.plan).refer) : ""}${t.sample ? " · sample" : ""}</span></div>${pill}<button class="btn" type="button" data-tid="${esc(t.id)}">Start re-screen</button></div>`;
   }).join("") : '<div class="empty" style="padding:14px">No re-screens scheduled yet. When a specialist approves a decision, the patient appears here with their due date.</div>';
 }
@@ -1236,7 +1236,7 @@ $("recall").addEventListener("click", e => {
   toast("Intake filled for " + t.patientName + ". Capture the eye; the OCT imports with it.");
 });
 
-const makeCode = () => { const a = "ACDEFGHJKMNPQRTUVWXY34679"; let s = "HR-"; for (let i = 0; i < 5; i++) s += a[Math.floor(Math.random() * a.length)]; return s; };
+const makeCode = () => { const a = "ACDEFGHJKMNPQRTUVWXY34679"; let s = "ET-"; for (let i = 0; i < 5; i++) s += a[Math.floor(Math.random() * a.length)]; return s; };
 async function dataURL(canvas, q) { return canvas.toDataURL("image/jpeg", q); }
 
 async function storeVisit(doc, blobs) {
@@ -1276,9 +1276,9 @@ $("op-send").onclick = async () => {
     track("visit.saved", { offline: off, ungradable: !q.gradable }, { code, role: "operator" });
     if (!off) track("visit.synced", { queuedMs: 0 }, { code, role: "operator" });
     $("op-code").textContent = code; $("op-sent").hidden = false; btn.hidden = true; $("op-blocked").hidden = true;
-    $("op-sent-msg").textContent = off ? `Saved on this device and queued. It syncs automatically when the van has signal (${S.outbox.length} visit${S.outbox.length === 1 ? "" : "s"} waiting).` : !q.gradable ? "Sent as ungradable: the specialist reviews it without a proposed plan." : "Sent to the specialist queue.";
+    $("op-sent-msg").textContent = off ? `Saved on this device and queued. It syncs automatically when there is a connection (${S.outbox.length} visit${S.outbox.length === 1 ? "" : "s"} waiting).` : !q.gradable ? "Sent as ungradable: the specialist reviews it without a proposed plan." : "Sent to the specialist queue.";
     renderSync();
-    toast(off ? "Saved offline. It sends when the van has signal." : doc.status === "urgent" ? "Sent as urgent — the doctor sees it first." : "Visit sent to the specialist queue.");
+    toast(off ? "Saved offline. It sends when there is a connection." : doc.status === "urgent" ? "Sent as urgent — the doctor sees it first." : "Visit sent to the specialist queue.");
   } catch (e) {
     toast(e?.code === "quota_exceeded" ? "The visit store is full. Delete old visits first." : "Couldn't save the visit (" + (e?.code || "error") + "). Try again.");
   } finally { btn.disabled = false; }
@@ -1501,14 +1501,14 @@ function renderProposal() {
   if (ap) {
     const w = planDates(ap), o = ap.override;
     head = `<div class="decision-head row"><b>Approved: ${planLine(ap)}</b><span class="pill ${levelOf(ap, cur)}">${pillLabel(ap)}</span></div>
-      <div>${ap.refer ? `<b>Eye clinic:</b> by ${fmtDate(w.refer)} · ` : ""}<b>Next van check:</b> ${fmtDate(w.recheck)}</div>
+      <div>${ap.refer ? `<b>Eye clinic:</b> by ${fmtDate(w.refer)} · ` : ""}<b>Next screening check:</b> ${fmtDate(w.recheck)}</div>
       <div class="hint">${ap.overridden && ap.proposed ? `Changed by the specialist. The rules proposed: ${esc(descPlan(ap.proposed))}${o ? ` (${esc(o.codes.join(", "))}, ${esc(o.direction || "")} intensive)` : ""}.` : ap.abstained ? "Set by the specialist. No plan was proposed." : "Same as the rules proposed."} <span id="dr-approved-state"></span></div>`;
   } else if (p.state === "none") head = `<div class="decision-head"><b>Cannot propose · refer for human review</b></div><div class="row"><span>${isAbstained(cur) ? `The photo failed the quality check ${cur.iqa.retakes || MAX_RETAKES} times` : "You marked the photo ungradable"}. The system declines to advise on bad data. Set the decision below.</span><span class="pill red">Abstained</span></div>`;
   else if (p.state === "pending") head = '<p class="hint" style="margin:0">Choose a retinopathy grade to get a triage decision.</p>';
   else {
     const lvl = levelOf(p, cur), days = p.refer ? p.referDays : p.dueDays;
     head = `<div class="decision-head row"><b>${planLine(p)}</b>${days > 0 ? `<span class="hint">by ${fmtDate(Date.now() + days * DAY)}</span>` : ""}</div>
-      ${p.refer ? `<div class="hint">Next van check: ${p.dueDays <= 0 ? "today" : "in " + fmtDays(p.dueDays)}, separate from the clinic referral</div>` : ""}<div class="row"><span><b>Triage: ${p.refer ? "refer" : "re-screen"}</b> · proposed by the rules, waiting for your approval</span><span class="pill ${lvl}">${pillLabel(p)}</span></div>`
+      ${p.refer ? `<div class="hint">Next screening check: ${p.dueDays <= 0 ? "today" : "in " + fmtDays(p.dueDays)}, separate from the clinic referral</div>` : ""}<div class="row"><span><b>Triage: ${p.refer ? "refer" : "re-screen"}</b> · proposed by the rules, waiting for your approval</span><span class="pill ${lvl}">${pillLabel(p)}</span></div>`
       + (p.state === "partial" ? '<div class="banner">Partial proposal · macular oedema not assessed (no OCT this visit). The interval comes from the photo grade only. If the photo shows exudates near the centre, refer.</div>' : "");
   }
   $("dr-proposal").innerHTML = head + (p.rows.length && whyOn(cur) ? whyTable(p) : "");
@@ -1658,7 +1658,7 @@ $("dr-send").onclick = async () => {
     await track("decision.approved", { dueDays: plan.dueDays, refer: plan.refer, referDays: plan.referDays, overridden: plan.overridden, abstained: plan.abstained, timeOnCaseSec: plan.timeOnCaseSec }, ev);
     if (Study.on) { studyCaseDone(cur.code); return; }
     if (prior) { toast("Changes saved. The patient's result is updated."); return; }
-    toast(plan.refer ? "Decision approved: referral sent and the patient sees it now." : `Decision approved: re-screen ${d.dueDays ? "by " + fmtDate(plan.dueAt) : "today"}. It's on the van's recall list.`);
+    toast(plan.refer ? "Decision approved: referral sent and the patient sees it now." : `Decision approved: re-screen ${d.dueDays ? "by " + fmtDate(plan.dueAt) : "today"}. It's on the screening point's recall list.`);
   } catch (e) { toast("Couldn't save the decision (" + (e?.code || "error") + ")."); }
   finally { updateSend(); }
 };
@@ -1708,12 +1708,12 @@ function fhirOf(v) {
   if (SNOMED[g]) coding.push({ system: "http://snomed.info/sct", code: SNOMED[g][0], display: SNOMED[g][1] });
   if (p?.cidme || v.grade?.ncidme) coding.push({ system: "http://snomed.info/sct", code: SNOMED.dme[0], display: SNOMED.dme[1] });
   if (g && !["none", "ungradable"].includes(g)) coding.push({ system: "http://hl7.org/fhir/sid/icd-10", code: "H36.0", display: "Diabetic retinopathy" });
-  return { resourceType: "DiagnosticReport", id: v.code, meta: { tag: [{ system: "urn:harmony-reach", code: "prototype", display: "Concept prototype, not a medical device. Codes are illustrative." }] },
-    status: "final", code: { text: "Diabetic eye screening (Harmony Reach Eye Twin)" }, subject: { display: v.patientName },
+  return { resourceType: "DiagnosticReport", id: v.code, meta: { tag: [{ system: "urn:eyetwin-triage", code: "prototype", display: "Concept prototype, not a medical device. Codes are illustrative." }] },
+    status: "final", code: { text: "Diabetic eye screening (EyeTwin Triage)" }, subject: { display: v.patientName },
     effectiveDateTime: new Date(v.createdAt).toISOString(), issued: new Date(p.approvedAt).toISOString(),
     conclusion: planLine(p) + (p.abstained ? " (no proposal: ungradable photo, human review)" : "") + (v.oct ? `. Centre subfield thickness ${v.oct.cst} µm (${DEV_NAME[v.oct.device]}).` : ". No OCT this visit."),
     conclusionCode: coding.length ? [{ coding }] : undefined,
-    extension: [{ url: "urn:harmony-reach:ruleset", valueString: "Eye Twin rule set v" + (p.ruleset || RULESET.version) }] };
+    extension: [{ url: "urn:eyetwin-triage:ruleset", valueString: "Eye Twin rule set v" + (p.ruleset || RULESET.version) }] };
 }
 const reviewedCur = () => { const v = S.visits.find(x => x.code === S.selected); if (!v || v.status !== "reviewed" || !v.plan) { toast("Approve the decision first: the export is the approved result."); return null; } return v; };
 $("ex-fhir").onclick = () => { const v = reviewedCur(); if (v) downloadText(v.code + "-DiagnosticReport.json", JSON.stringify(fhirOf(v), null, 2), "application/fhir+json"); };
@@ -1837,7 +1837,7 @@ function buildPilotCases() {
   const cases = spec.map(([id, label, seed, sex, oct, aiSim, refGrade, bad], i) => {
     const s = sampleEyePhoto(seed, !!bad), q = sampleIqa(s.canvas, s.iris), key = "study case " + id.toLowerCase(), dob = ["1961-04-02", "1958-09-17", "1970-01-25", "1966-12-08"][i % 4];
     const th = oct ? DME_T.cirrus[sex] : null, cidme = !!oct && oct.cst >= th;
-    const visit = { code: "HR-" + id + "S", createdAt: 0, patientName: "Study case " + id, patientKey: key, twinId: twinId(key, "OD"), dob, sex, diabetes: true, visionLoss: false, eye: "OD", sample: true, status: "waiting",
+    const visit = { code: "ET-" + id + "S", createdAt: 0, patientName: "Study case " + id, patientKey: key, twinId: twinId(key, "OD"), dob, sex, diabetes: true, visionLoss: false, eye: "OD", sample: true, status: "waiting",
       iqa: bad ? { ...q, gradable: false, retakes: MAX_RETAKES, failed: q.failed.length ? q.failed : ["Glare"] } : { ...q, gradable: true },
       iris: s.iris, irisData: irisCrop(s.canvas, s.iris, 384).toDataURL("image/jpeg", .85), fundusData: fit(sampleFundus(seed + i), 448).toDataURL("image/jpeg", .8), oct, aiSim };
     return { id, label, reference: { grade: refGrade, cidme, referable: refGrade === "ungradable" ? null : REFERABLE(refGrade) || cidme }, visit };
@@ -1863,7 +1863,7 @@ async function seedSample(seed, quiet = false) {
   const N = NORMAL.cirrus, shape = { inner: { S: 4, N: 6, I: 2, T: -8 }, outer: { S: 2, N: 16, I: -4, T: -14 } };
   const octs = CST.map(cst => [cst, Math.round((cst - 255) * .55), Math.round((cst - 255) * .16)]).map(([cst, di, dout]) => ({ device, simulated: true, cst,
     inner: Object.fromEntries(Q4.map(k => [k, N.inner + shape.inner[k] + di])), outer: Object.fromEntries(Q4.map(k => [k, N.outer + shape.outer[k] + dout])) }));
-  const notes = ["Mild changes from diabetes. We'll check again when the van returns.", "Mild changes, stable. We'll check again at the next van visit."];
+  const notes = ["Mild changes from diabetes. We'll check again in a year.", "Mild changes, stable. We'll check again at your next screening visit."];
   const gaps = [365, 183];
   const visits = [], hist = []; let t = 0;
   for (let i = 0; i < 3; i++) {
@@ -1943,7 +1943,7 @@ function patientResult(v) {
   const head = v.visionLoss ? "Please go to your hospital appointment today" : p.abstained ? "We need a clearer look at your eye" : p.refer ? (lvl === "red" ? "Please see an eye specialist soon" : "Please see an eye specialist") : { red: "Please see an eye specialist soon", amber: "Please come back for an earlier check", green: "No signs that need action now" }[lvl];
   const prev = prevOctOf(v, histFor(v)), parts = [];
   if (p.refer) parts.push(`A referral to an eye specialist has been made. Please go ${p.referDays <= 0 ? "today. A health worker will go with you" : "within " + fmtDays(p.referDays) + ", by " + fmtDate(planDates(p).refer)}.`);
-  parts.push(`<b>${p.refer ? "Next van check (separate from the clinic visit)" : "Next eye check"}:</b> ${p.dueDays <= 0 ? "today" : "by " + fmtDate(p.dueAt)}${p.refer ? "" : ", when the van visits your area"}.`);
+  parts.push(`<b>${p.refer ? "Next screening check (separate from the clinic visit)" : "Next eye check"}:</b> ${p.dueDays <= 0 ? "today" : "by " + fmtDate(p.dueAt)}${p.refer ? "" : ", at your screening point"}.`);
   if (v.oct && !p.abstained) parts.push(`The scan measured the centre of your retina at ${v.oct.cst} µm${prev ? ` (last time ${prev.cst} µm)` : ""}. Your specialist follows this number over time.`);
   const means = p.abstained ? "The photo of your eye wasn't clear enough to grade, even after retakes. This is not a result about your eyes. A specialist will look at your eye in person so nothing is missed."
     : p.refer ? "The check found changes that an eye specialist should look at. Treatment works best when it starts early, so please keep this appointment even if your sight feels normal."
@@ -1956,13 +1956,13 @@ function patientResult(v) {
 }
 function icsFor(v) {
   const p = v.plan, at = p.refer ? p.approvedAt + p.referDays * DAY : p.dueAt, d = new Date(at), ymd = x => x.getFullYear() + String(x.getMonth() + 1).padStart(2, "0") + String(x.getDate()).padStart(2, "0");
-  const end = new Date(at + DAY), title = p.refer ? "See an eye specialist (by this date)" : "Eye check with the screening van";
-  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Harmony Reach Eye Twin//prototype//EN", "BEGIN:VEVENT", "UID:" + v.code + "@harmony-reach.example", "DTSTAMP:" + new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z",
+  const end = new Date(at + DAY), title = p.refer ? "See an eye specialist (by this date)" : "Eye check at the screening point";
+  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//EyeTwin Triage//prototype//EN", "BEGIN:VEVENT", "UID:" + v.code + "@eyetwin-triage.example", "DTSTAMP:" + new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z",
     "DTSTART;VALUE=DATE:" + ymd(d), "DTEND;VALUE=DATE:" + ymd(end), "SUMMARY:" + title, "DESCRIPTION:Visit code " + v.code, "END:VEVENT", "END:VCALENDAR"].join("\r\n");
 }
 function renderPtText(v) {
   $("pt-text").innerHTML = !v ? "Open your visit to read a description of your eye." :
-    `<b>Your ${v.eye === "OS" ? "left" : "right"} eye</b><p style="margin:6px 0 0">${v.sample ? "This demo visit shows a drawn sample eye, not a real photo." : "The 3D model uses the photo taken in the van."}${v.oct ? ` The scan measured the thickness of the centre of your retina (the part you read with) at ${v.oct.cst} micrometres.` : " There was no retina scan this time."}${v.plan ? " " + planLine(v.plan) + "." : " Your result appears here when the specialist has reviewed it."}</p>`;
+    `<b>Your ${v.eye === "OS" ? "left" : "right"} eye</b><p style="margin:6px 0 0">${v.sample ? "This demo visit shows a drawn sample eye, not a real photo." : "The 3D model uses the photo taken at the screening point."}${v.oct ? ` The scan measured the thickness of the centre of your retina (the part you read with) at ${v.oct.cst} micrometres.` : " There was no retina scan this time."}${v.plan ? " " + planLine(v.plan) + "." : " Your result appears here when the specialist has reviewed it."}</p>`;
 }
 $("pt-textonly").onclick = () => { const on = $("pt-textonly").getAttribute("aria-pressed") !== "true"; $("pt-textonly").setAttribute("aria-pressed", on); $("pt-textonly").textContent = on ? "Show 3D" : "Text only"; $("pt-stage").hidden = on; $("pt-text").hidden = !on; renderPtText(S.ptVisit); };
 /* leave no trace of the previous patient: called on every new attempt, before the code is checked */

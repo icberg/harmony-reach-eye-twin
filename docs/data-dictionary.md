@@ -37,7 +37,7 @@ decisions <- read.csv("decisions.csv", fileEncoding = "UTF-8-BOM", na.strings = 
 | `mode` | string | Doctor mode when the event was logged: `clinical` or `study`. A study run is always `study`. |
 | `arm` | string | Study condition of the case, as `<twin>.<proposal>.<ai>`, e.g. `blind.detailed.on`. Empty outside a study run. |
 | `caseId` | string | Study case id from the case file (e.g. `C03`). Empty outside a study run. |
-| `code` | string | Visit code, e.g. `HR-4K7QD`. Empty for events with no visit (e.g. `capture.photo`, `mode.changed`). |
+| `code` | string | Visit code, e.g. `ET-4K7QD`. Empty for events with no visit (e.g. `capture.photo`, `mode.changed`). |
 | `type` | string | Event type, see below. |
 | `payload_json` | string (JSON) | The full payload as JSON, `events.csv` only. The `p_*` columns below are the same values split out. |
 

@@ -1,10 +1,12 @@
-# Harmony Reach — Eye Twin Simulator
+# EyeTwin Triage
 
-A working prototype of a mobile eye-screening service with three connected roles: an **operator** in a screening van takes an eye photo, a **doctor** reviews a 3D digital twin of that eye remotely, and the **patient** follows their result with a visit code.
+A working prototype of **remote diabetic eye screening** with three connected roles: an **operator** (a trained screening assistant) at a remote screening point takes an eye photo, a **doctor** reviews a 3D digital twin of that eye remotely, and the **patient** follows their result with a visit code.
 
-Built as part of the Topcon Healthcare case in the Product Development course at the University of Oulu (2026). It shows the "digital twin at the doctor's side" idea from our service concept as something people can actually click through.
+A screening point can be a health centre, a pharmacy, a village clinic or a mobile unit. The simulated AI and the guideline rules help sort patients by risk, and the specialist always makes the final decision.
 
-> **Concept prototype, not a medical device.** The 3D eye is a visual model built from a photo, and the demo's OCT values are simulated. It does not diagnose anything. Harmony Reach is a student concept and not an official Topcon product.
+The project started as a team case for Topcon Healthcare in the Product Development course at the University of Oulu (2026), under the name "Harmony Reach". It is now an independent student project.
+
+> **Concept prototype, not a medical device.** The 3D eye is a visual model built from a photo, and the demo's OCT values are simulated. It does not diagnose anything. It is a student concept with no affiliation to any device maker.
 
 **Live demo:** [harmony-reach-eye-twin.vercel.app/#operator](https://harmony-reach-eye-twin.vercel.app/#operator)
 
@@ -29,7 +31,7 @@ Every sample patient's date of birth is `1968-03-14`. Samples A–D are added on
 
 | Role | What they do |
 |---|---|
-| **Operator** (van driver trained as operator) | Works through the recall list → intake with date of birth → takes or uploads an eye photo → four pass/fail quality checks, with up to 3 retakes → the OCT and retina photo import from the device capture (read-only) → saves, even offline. Gets a visit code like `HR-4K7QD`. |
+| **Operator** (trained screening assistant) | Works through the recall list → intake with date of birth → takes or uploads an eye photo → four pass/fail quality checks, with up to 3 retakes → the OCT and retina photo import from the device capture (read-only) → saves, even offline. Gets a visit code like `ET-4K7QD`. |
 | **Doctor** (remote specialist) | Sees a queue sorted urgent → abstained → waiting → reviewed. In **study mode** grades the photo first, then sees the 3D twin, OCT measurements and a simulated AI assessment. In **clinical mode** sees everything on one screen with the plan pre-filled. Approves the triage decision or changes it with coded reasons; reports incidents separately; exports PDF or FHIR JSON. |
 | **Patient** | Enters the visit code and date of birth (5 tries, then a 15-minute lock; codes expire 90 days after the result). Sees a timeline, a plain-language result, what it means, calendar and directions buttons, a contact box, and their 3D eye or a text-only description. |
 
@@ -42,7 +44,7 @@ Using the model / shadow / twin levels from Kritzinger et al. (2018), v1 was a v
 | **Built from measurements** | The macula surface comes from OCT thickness values on the standard ETDRS 9-sector grid (centre, inner and outer rings, in µm), interpolated over the 6 mm area. Height and colour both come from the numbers, not from how the photo looks. |
 | **One model that evolves** | Each eye has a twin record (`twins/<patient>-<eye>`). Every visit adds a scan to it. The doctor sees the change per sector (for example "+19 µm"), a change-coloured map, a centre-thickness trend over time, and the 3D surface morphing between visits. Scans from different OCT devices aren't compared, because their thickness scales differ. |
 | **Simulation / decision support** | A plan engine combines the doctor's retinopathy grade with the OCT data:<br>• **ICO Guidelines for Diabetic Eye Care (2017):** re-examination and referral intervals for high- and low-resource settings.<br>• **DRCR Retina Network thresholds** for centre-involved macular oedema (Cirrus ≥290 µm F / ≥305 µm M; Spectralis ≥305 F / ≥320 M).<br>• **The twin's own trend rules,** labelled *not validated*: a change of 10% or more since the last scan, and a linear projection of when the threshold would be crossed. |
-| **Closed loop** | The doctor approves the proposed plan or changes it (a reason is required). The approved plan is saved to the twin and shown to the patient. The patient then appears on the van operator's **recall list** on their due date. "Start re-screen" fills in the intake, and the new scan updates the same twin. |
+| **Closed loop** | The doctor approves the proposed plan or changes it (a reason is required). The approved plan is saved to the twin and shown to the patient. The patient then appears on the screening point's **recall list** on their due date. "Start re-screen" fills in the intake, and the new scan updates the same twin. |
 
 The demo's OCT values are simulated, and a real deployment would read them from the OCT device. The trend rules are illustrations and have not been validated.
 
@@ -204,7 +206,7 @@ Every event type, payload field, unit and allowed value is in [`docs/data-dictio
 ## Limits
 
 - No live camera stream. The page uses the browser's photo picker, which opens the camera on phones.
-- OCT values are simulated and shown as an import. A real version would read them from the device (for example a Topcon Maestro2). Topcon's own thickness scale would need its own threshold or a published conversion, since the DRCR thresholds here are for Cirrus and Spectralis.
+- OCT values are simulated and shown as an import. A real version would read them from the device through its export. Other devices' thickness scales would each need their own threshold or a published conversion, since the DRCR thresholds here are for Cirrus and Spectralis.
 - The triage engine supports a clinician; it doesn't replace one. Every decision needs a specialist's approval. The trend rule isn't validated, the AI is simulated, and the quality thresholds are prototype values still to be validated against expert-labelled images (e.g. EyeQ).
 - The patient code + date-of-birth check and the lock-out run in the page; a real service would enforce them on a server.
 - There are no accounts or access control. **Don't use real patient data.**
@@ -212,6 +214,7 @@ Every event type, payload field, unit and allowed value is in [`docs/data-dictio
 
 ## Changelog
 
+- **2026-12-31:** Renamed from Harmony Reach Eye Twin to **EyeTwin Triage**, and changed the setting from a screening van to any remote screening point. Visit codes now start with `ET-`. No change to the rules, the study design or the event log fields.
 - **2026-12-26:** Fixes from the prototype review. An approved decision stays approved: the headline and form show the stored plan, and saving is only possible after an edit. Editing an older visit no longer changes the recall. Clinic referral and van re-check dates are shown separately. The study-mode queue hides band and thickness for every case. The AI card is headed "Simulated AI · not a real model" and explains its score. Sample patients are added once each, all have sample IDs and one shared date of birth. A new patient login attempt clears the previous patient, and sample eyes are no longer called the patient's photo.
 - **2026-12-17:** Date-of-birth checks. At intake the date of birth can't be in the future and the age must be between 10 and 110; otherwise the visit isn't saved, the date field is focused and a short message appears under it. The patient login refuses a future date the same way, without using up one of the 5 tries. Both date fields stop at today (`max`). Covered by 8 new checks in the end-to-end test.
 - **2026-12-17:** Research instrumentation. One structured, append-only event log replaces the ad-hoc safety log (which is now a filtered view of it, with the role on each entry). **Export study data** gives `events.csv`, `events.json` and `decisions.csv`, described in `docs/data-dictionary.md`. A real study mode from the URL (`?study=cases/pilot.json&rater=R01`) with 8 pilot cases, a counterbalanced randomisation file and its generator, per-case arms (twin blind/revealed, proposal minimal/detailed, AI on/off) and a separate in-memory store. Guideline rows link to their verified sources. The offline queue is kept in IndexedDB and survives a reload. End-to-end tests in `tests/e2e.mjs` (`cd tests && npm install && npm test`).
@@ -224,6 +227,6 @@ Every event type, payload field, unit and allowed value is in [`docs/data-dictio
 
 ## Context
 
-Part of a team service design for Topcon Healthcare: mobile screening vans run by trained drivers, edge AI image-quality checks, a remote specialist portal, and sales to governments for mandatory screening programmes. This prototype covers the operator → doctor → patient part of that service.
+The first version was part of a team service design for a Topcon Healthcare course case, with screening vans run by trained drivers. The project has since become a general concept for remote diabetic eye screening. This prototype covers the operator → doctor → patient part. The repo and demo addresses still use the old name so that shared links keep working.
 
 Built by Fahim Murshed with Claude Code.

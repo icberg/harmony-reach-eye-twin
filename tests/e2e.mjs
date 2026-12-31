@@ -4,7 +4,7 @@
 //   cd tests && npm install && npm test
 //
 // The script serves the repo itself on a free local port. Set BASE_URL to test a running copy instead,
-// e.g. BASE_URL=https://icberg.github.io/harmony-reach-eye-twin npm test
+// e.g. BASE_URL=https://harmony-reach-eye-twin.vercel.app npm test
 // Screenshots and the exported files go to tests/output/ (not committed).
 import { chromium } from "playwright-core";
 import { readFileSync, mkdirSync, existsSync, statSync } from "node:fs";

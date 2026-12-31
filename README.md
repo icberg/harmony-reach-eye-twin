@@ -6,24 +6,24 @@ Built as part of the Topcon Healthcare case in the Product Development course at
 
 > **Concept prototype, not a medical device.** The 3D eye is a visual model built from a photo, and the demo's OCT values are simulated. It does not diagnose anything. Harmony Reach is a student concept and not an official Topcon product.
 
-**Live demo:** [icberg.github.io/harmony-reach-eye-twin/?v=3#operator](https://icberg.github.io/harmony-reach-eye-twin/?v=3#operator)
+**Live demo:** [harmony-reach-eye-twin.vercel.app/#operator](https://harmony-reach-eye-twin.vercel.app/#operator)
 
-Jump straight to a role: [Operator](https://icberg.github.io/harmony-reach-eye-twin/#operator) · [Doctor](https://icberg.github.io/harmony-reach-eye-twin/#doctor) · [Patient](https://icberg.github.io/harmony-reach-eye-twin/#patient)
+Jump straight to a role: [Operator](https://harmony-reach-eye-twin.vercel.app/#operator) · [Doctor](https://harmony-reach-eye-twin.vercel.app/#doctor) · [Patient](https://harmony-reach-eye-twin.vercel.app/#patient)
 
 ![Doctor view (v3): the triage decision as the headline, and the "Why this decision" table showing each input, the rule it met, and which rule sets the plan](docs/screenshot.png)
 
 ### Try it in two minutes
 
-On GitHub Pages the page opens with demo data: a review queue (Sample patient C with 3 scans, Sample patient G, an ungradable visit and a decided visit with an override) and a filled safety log.
+The live demo opens with demo data: a review queue (Sample patient C with 3 scans, Sample patient G, an ungradable visit and a decided visit with an override) and a filled safety log.
 
 1. **Doctor (study mode):** press **Add a sample patient (3 scans)**. The newest visit opens with only the retina photo: the twin, OCT values and AI are hidden. Grade it (e.g. *Mild NPDR*), say how sure you are, and press **Commit grade and reveal twin**. The simulated AI disagrees, and the OCT rule sets the decision: *Refer to ophthalmology within 4 weeks*. Approve it, or change it with an OV reason code.
 2. **Doctor:** press **Add an ungradable visit** to see the fail-safe: no plan is proposed, and the case is logged to the safety log. Switch **Mode** to **Clinical** to see the one-screen version.
 3. **Operator:** try **Sample with glare** three times to see the quality gate and the abstention state. Then fill in a name and date of birth, use a normal sample eye, and **Save visit**. Tap the sync status in the header to simulate losing signal: visits queue and send when it comes back.
 4. **Patient:** enter the visit code and the date of birth to see the result, what it means, calendar and directions buttons, and a text-only view.
 
-5. **Study run:** open [`?study=cases/pilot.json&rater=R01`](https://icberg.github.io/harmony-reach-eye-twin/?study=cases/pilot.json&rater=R01) to take part as participant R01: eight cases in a fixed order, each in its own study condition, then **Export study data** at the end. See [Research instrumentation](#research-instrumentation).
+5. **Study run:** open [`?study=cases/pilot.json&rater=R01`](https://harmony-reach-eye-twin.vercel.app/?study=cases/pilot.json&rater=R01) to take part as participant R01: eight cases in a fixed order, each in its own study condition, then **Export study data** at the end. See [Research instrumentation](#research-instrumentation).
 
-Every sample patient's date of birth is `1968-03-14`. Samples A–D are added once each and tell different stories: stable, swelling the simulated AI misses, swelling it catches, and a false alarm. Stay in the same browser tab the whole time. On GitHub Pages, visits live only in that open page, so a reload clears them (see [Two ways it runs](#two-ways-it-runs)).
+Every sample patient's date of birth is `1968-03-14`. Samples A–D are added once each and tell different stories: stable, swelling the simulated AI misses, swelling it catches, and a false alarm. Stay in the same browser tab the whole time. In the live demo, visits live only in that open page, so a reload clears them (see [Two ways it runs](#two-ways-it-runs)).
 
 ## The flow
 
@@ -102,7 +102,7 @@ The page has a small data layer that picks a backend when it starts:
 
 | Mode | Where | What works |
 |---|---|---|
-| **Single device** | Any browser (GitHub Pages, opening the file locally) | Everything, inside one open page. Switch roles with the tabs at the top. Data is kept in memory and cleared on reload, so a visit code from another device or an earlier session shows "No visit found". |
+| **Single device** | Any browser (the live demo, opening the file locally) | Everything, inside one open page. Switch roles with the tabs at the top. Data is kept in memory and cleared on reload, so a visit code from another device or an earlier session shows "No visit found". |
 | **Live sync** | Published as a Claude artifact on claude.ai | A shared real-time database (the operator's phone and the doctor's laptop update live), stored photos, and an optional AI photo-quality check (Claude, asked only about photo quality, never for a diagnosis). |
 
 ## Run it
@@ -117,7 +117,7 @@ open index.html          # or double-click it
 
 You need to be online, because Three.js r128 loads from cdnjs and jsDelivr.
 
-The live demo is served by GitHub Pages from the `main` branch root (Settings → Pages → Deploy from branch).
+The live demo is hosted on Vercel, which deploys the `main` branch by itself after every merge.
 
 ## Tests
 
@@ -147,7 +147,7 @@ The script serves the repo itself on a free local port, so no separate server is
 To test a copy that is already running, such as the live demo, point it there instead:
 
 ```bash
-BASE_URL=https://icberg.github.io/harmony-reach-eye-twin npm test
+BASE_URL=https://harmony-reach-eye-twin.vercel.app npm test
 ```
 
 ## Tech
